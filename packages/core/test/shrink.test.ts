@@ -43,6 +43,11 @@ const story = (trace: Trace) =>
     const { faults: _, fault: __, reason: ___, ...rest } = event as Record<string, unknown>;
     return rest;
   });
+/** As in a case file. */
+const withoutStack = (trace: Trace): Trace => {
+  const { stack: _, ...violation } = trace.violation!;
+  return { ...trace, violation };
+};
 const identity = ({ violation }: Trace) => violation && [violation.kind, violation.name];
 
 describe("what is left", () => {
@@ -175,6 +180,29 @@ test("the violation stays the same one, even if a smaller plan has another", asy
     },
   ]);
   expect(last.oneMinimal).toBe(true);
+});
+
+test("an error thrown elsewhere is another violation, even if its name is the same", async () => {
+  const scenario = sim({
+    nodes: {
+      n: (env) =>
+        env.onMessage((_, { type }) => {
+          if (type === "one") throw new Error("the first bug");
+          if (type === "two") throw new Error("the second bug");
+        }),
+    },
+    client: async (env, { input }) => env.send("n", { type: input }),
+  });
+  const op = (n: number, input: string) => ({ id: `op${n}`, client: "c", at: 0, input });
+  const ops = [op(1, "one"), op(2, "two"), op(3, "two")];
+  const original = await run(scenario, plan({ ops }));
+  expect(original.violation!.message).toContain("the first bug");
+  for (const trace of [original, JSON.parse(JSON.stringify(original)), withoutStack(original)]) {
+    const { last } = await shrunk(scenario, trace);
+    expect(last.trace.violation!.message).toContain("the first bug");
+    expect(last.trace.plan.ops.map(({ id }) => id)).toEqual(["op1"]);
+    expect(last.oneMinimal).toBe(true);
+  }
 });
 
 test("a removal whose outcome is not known does not count as needed", async () => {

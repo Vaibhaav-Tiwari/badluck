@@ -56,7 +56,9 @@ what it sees is read-only: to sort the history, copy it. A scenario with a
 property, a kind of fault or an option that badluck does not know is refused with `invalid-scenario`:
 ignoring a misspelled `invariants` would look like a clean search.
 
-A run stops at its first violation. Two violations are "the same" if kind and name agree.
+A run stops at its first violation. Two violations are "the same" if kind and name agree. For
+exceptions, shrinking also compares the line of your code that threw, since most errors have the same
+name.
 
 ## Linearizability
 
@@ -143,7 +145,9 @@ have this property, five searches took 142 runs in total with guidance and 1,360
 
 The last step has `oneMinimal` and `removals`, the outcome for each part. `oneMinimal` is `true` only if
 every removal was run and the violation was gone each time. If a removal made the checker give up, or
-the run failed for another reason, it is `false`. 1-minimal means that no _single_ part can go. There
+the run failed for another reason, it is `false`. 1-minimal means that no _single_ part can go. A run
+stops at its first violation, so if another check fails first without some part, then that part counts
+as needed, and `removals` says `other-violation`. There
 may be a smaller plan that removes several at once, or a quite different one.
 
 ## Asking "what if"

@@ -43,7 +43,7 @@ export interface Removal {
 
 /**
  * Reduces a failing trace to the few faults and operations that matter, always keeping the same
- * violation: same kind, same name.
+ * violation: same kind, same name and, for exceptions, thrown at the same place.
  *
  * 1. `freeze`: turns random latency, loss and duplication into explicit faults.
  * 2. `minimize`: delta debugging over faults and operations.
@@ -71,7 +71,7 @@ type Attempt = { same: true; trace: Trace } | ({ same: false } & Omit<Removal, "
 
 class Shrinker {
   readonly #scenario: AnyScenario;
-  readonly #violation: Violation;
+  #violation: Violation;
   readonly #maxRuns: number;
   readonly #maxEvents: number;
   readonly #signal: AbortSignalLike | undefined;
@@ -98,6 +98,8 @@ class Shrinker {
   async *shrink(): AsyncGenerator<ShrinkStep, void, void> {
     this.#runs++;
     this.#best = await replay(this.#scenario, this.#best);
+    // A trace from a file has no stack, or one of other code positions.
+    this.#violation = this.#best.violation!;
     yield* this.#freeze();
     let removals: Removal[] = [];
     for (;;) {
@@ -145,7 +147,7 @@ class Shrinker {
       const undecided = trace.stats.linearizability === "unknown";
       return { same: false, outcome: undecided ? "undecided" : "passed", detail: "" };
     }
-    if (violation.kind === this.#violation.kind && violation.name === this.#violation.name) {
+    if (isSame(violation, this.#violation)) {
       return { same: true, trace };
     }
     const detail = `${violation.kind} "${violation.name}": ${violation.message}`;
@@ -239,6 +241,25 @@ class Shrinker {
     }
     return { removals, unneeded: null };
   }
+}
+
+/** Two bugs that both throw an `Error` are not the same violation. */
+function isSame(a: Violation, b: Violation): boolean {
+  if (a.kind !== b.kind || a.name !== b.name) return false;
+  const [here, there] = [origin(a), origin(b)];
+  return here === null || there === null || here === there;
+}
+
+/** The place in user code that threw, as `file:line:column`, or `null` if it cannot be told. */
+function origin({ stack }: Violation): string | null {
+  const lines = (stack ?? "").split("\n");
+  // V8 puts the message first, whose lines are not frames. Other engines have only frames.
+  const frames = lines.filter((line) => /^\s*at /.test(line));
+  const places = (frames.length > 0 ? frames : lines).flatMap(
+    (line) => /([^\s(@]+:\d+:\d+)\)?$/.exec(line)?.[1] ?? [],
+  );
+  // Assertion libraries all throw from the same line.
+  return places.find((place) => !/^node:|\/node_modules\//.test(place)) ?? places[0] ?? null;
 }
 
 function elementsOf(plan: Plan): Element[] {
