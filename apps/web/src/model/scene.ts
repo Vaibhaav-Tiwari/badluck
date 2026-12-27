@@ -114,7 +114,6 @@ const SHAPES: Partial<Record<TraceEvent["kind"], GlyphShape>> = {
   exception: "exception",
   observe: "observe",
   disk: "disk",
-  "disk-done": "sync",
   invoke: "invoke",
   respond: "respond",
   "give-up": "give-up",
@@ -122,6 +121,16 @@ const SHAPES: Partial<Record<TraceEvent["kind"], GlyphShape>> = {
   deliver: "deliver",
   drop: "lost",
 };
+
+function shapeOf(event: TraceEvent, events: readonly TraceEvent[]): GlyphShape {
+  if (event.kind === "disk-done" && event.error === null) {
+    const op = events[event.cause ?? -1];
+    // Only syncs put anything on the platter, which is what one looks for.
+    if (op?.kind === "disk" && (op.op === "fsync" || op.op === "syncDir")) return "sync";
+  }
+  return SHAPES[event.kind] ?? "tick";
+}
+
 /** Drawn over their neighbours when merging, and never merged away themselves. */
 const MAJOR = new Set<GlyphShape>(["crash", "pause", "clock", "exception"]);
 
@@ -154,7 +163,7 @@ export function buildScene(index: TraceIndex, scale: Scale, options: SceneOption
     if (event.node === null) continue;
     const x = xOf(id);
     if (!visible(x, x)) continue;
-    const shape = SHAPES[event.kind] ?? "tick";
+    const shape = shapeOf(event, events);
     const lit = isLit(id);
     const trouble = isTrouble(event) && shape !== "send";
     const major = MAJOR.has(shape) || (event.kind === "boot" && event.incarnation > 0);
