@@ -74,13 +74,21 @@ async function work(): Promise<void> {
       post({ type: "searched", counts, trace });
     }
   } else if (job.do === "shrink") {
-    for await (const step of engine.shrink(scenario, job.trace)) {
-      const { trace, runs, oneMinimal, removals } = step;
+    const { ops, faults } = job.trace.plan;
+    let parts = ops.length + faults.length;
+    let runs = 0;
+    // Looked at before each run, also if none of them helps, which can go on for long.
+    const signal = {
+      get aborted() {
+        if (isDue()) post({ type: "shrinking", runs, parts });
+        return false;
+      },
+    };
+    for await (const step of engine.shrink(scenario, job.trace, { signal })) {
+      const { trace, oneMinimal, removals } = step;
+      runs = step.runs;
+      parts = trace.plan.ops.length + trace.plan.faults.length;
       if (step.phase === "done") post({ type: "shrunk", trace, oneMinimal, removals });
-      else if (isDue()) {
-        const parts = trace.plan.ops.length + trace.plan.faults.length;
-        post({ type: "shrinking", runs, parts });
-      }
     }
   } else {
     // Twice, to tell changed code from code that depends on something outside the simulation.

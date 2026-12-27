@@ -182,6 +182,24 @@ describe("run", () => {
     expect(output).toMatchObject({ result: "error", code: "undecided" });
   });
 
+  test("shrinking that takes long is not mistaken for an infinite loop", () => {
+    // All eight operations are needed, so that nothing the shrinker tries succeeds for a while.
+    writeFileSync(
+      join(dir, "slow.ts"),
+      `export default { name: "slow", nodes: {}, client: async () => null, faults: {},
+         duration: 100, workload: (gen) => gen.ops({ count: 8, clients: ["c"], window: [0, 0],
+           input: () => null }),
+         eventually: { few: ({ history }) => {
+           for (let i = 0; i < 1e8; i++);
+           return history.length < 8 || "eight";
+         } } };`,
+    );
+    const { status, output } = json(["run", "slow.ts", "--stall", "1s"]);
+    expect(status).toBe(1);
+    expect(output.oneMinimal).toBe(true);
+    expect(output.seconds).toBeGreaterThan(1); // Or else this has tested nothing.
+  });
+
   test("a file with several scenarios needs a choice", () => {
     const { status, stderr } = badluck(["run", "several.ts"]);
     expect(status).toBe(2);
