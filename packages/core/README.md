@@ -18,6 +18,6 @@ care.
 `npx badluck init`, from [`@badluck/cli`](https://www.npmjs.com/package/@badluck/cli), writes a scenario to
 start from. Finding no violation is not a proof.
 
-[Introduction](https://github.com/Vaibhaav-Tiwari/ambitious_project#readme) ·
-[What a run does](https://github.com/Vaibhaav-Tiwari/ambitious_project/blob/main/docs/engine.md) ·
-[Checking](https://github.com/Vaibhaav-Tiwari/ambitious_project/blob/main/docs/checking.md)
+[Introduction](https://github.com/Vaibhaav-Tiwari/badluck#readme) ·
+[What a run does](https://github.com/Vaibhaav-Tiwari/badluck/blob/main/docs/engine.md) ·
+[Checking](https://github.com/Vaibhaav-Tiwari/badluck/blob/main/docs/checking.md)

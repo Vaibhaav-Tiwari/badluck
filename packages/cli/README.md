@@ -9,5 +9,5 @@ npx badluck run counter.scenario.ts    # finds it
 npx badluck museum                     # documented bugs of real protocols
 ```
 
-Needs Node 22.18 or later. [All options](https://github.com/Vaibhaav-Tiwari/ambitious_project/blob/main/docs/cli.md) ·
-[Introduction](https://github.com/Vaibhaav-Tiwari/ambitious_project#readme)
+Needs Node 22.18 or later. [All options](https://github.com/Vaibhaav-Tiwari/badluck/blob/main/docs/cli.md) ·
+[Introduction](https://github.com/Vaibhaav-Tiwari/badluck#readme)

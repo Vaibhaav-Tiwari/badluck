@@ -12,11 +12,11 @@
     "raft"
   ],
   "license": "MIT",
-  "homepage": "https://github.com/Vaibhaav-Tiwari/ambitious_project#readme",
-  "bugs": "https://github.com/Vaibhaav-Tiwari/ambitious_project/issues",
+  "homepage": "https://github.com/Vaibhaav-Tiwari/badluck#readme",
+  "bugs": "https://github.com/Vaibhaav-Tiwari/badluck/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Vaibhaav-Tiwari/ambitious_project.git",
+    "url": "git+https://github.com/Vaibhaav-Tiwari/badluck.git",
     "directory": "packages/core"
   },
   "type": "module",

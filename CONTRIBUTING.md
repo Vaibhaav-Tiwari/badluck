@@ -16,9 +16,9 @@ pnpm test:e2e     # the website in Chromium, Firefox and WebKit
 The browsers for the last one come from
 `pnpm --filter @badluck/web exec playwright install chromium firefox webkit`.
 
-`pnpm --filter @badluck/web dev` serves the website while you work on it. Packages import each other's
-sources, so nothing has to be built first. [docs/architecture.md](docs/architecture.md) says where
-things are.
+`pnpm --filter @badluck/web dev` serves the website while you work on it; what is on `main` is at
+<https://vaibhaav-tiwari.github.io/badluck/>. Packages import each other's sources, so nothing has to
+be built first. [docs/architecture.md](docs/architecture.md) says where things are.
 
 ## What to keep in mind
 

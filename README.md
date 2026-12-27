@@ -69,16 +69,16 @@ random delays. "Without any one of these it does not happen" is printed only aft
 ## Try it
 
 You need Node 22.18 or later and [pnpm](https://pnpm.io/installation). The packages are not on npm yet, so
-everything starts from a clone:
+everything but [the website](https://vaibhaav-tiwari.github.io/badluck/) starts from a clone:
 
 ```sh
-git clone https://github.com/Vaibhaav-Tiwari/ambitious_project badluck
+git clone https://github.com/Vaibhaav-Tiwari/badluck
 cd badluck
 pnpm install
 
 node packages/cli/src/main.ts run examples/likes.scenario.ts    # the failure above
 node packages/cli/src/main.ts museum raft-figure-8              # a famous one
-pnpm --filter @badluck/web dev                                  # the debugger, in your browser
+pnpm --filter @badluck/web dev                                  # the debugger, served from your clone
 ```
 
 ### Your own code, in five minutes
@@ -140,7 +140,8 @@ a key-value store, a queue...), and have the client history checked for
 
 ## In the browser
 
-`pnpm --filter @badluck/web dev` serves the website. In it you can
+At [vaibhaav-tiwari.github.io/badluck](https://vaibhaav-tiwari.github.io/badluck/) you can,
+without installing anything,
 
 - step through a run and see each server's state, and what is on its disk and what only seems to be;
 - click a message and drop, delay or duplicate it, or crash a server, and compare the two runs;

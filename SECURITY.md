@@ -1,7 +1,7 @@
 # Security
 
 Please report vulnerabilities privately, through
-[GitHub's advisory form](https://github.com/Vaibhaav-Tiwari/ambitious_project/security/advisories/new),
+[GitHub's advisory form](https://github.com/Vaibhaav-Tiwari/badluck/security/advisories/new),
 and not in a public issue. Only the latest version gets fixes.
 
 ## What to expect of badluck
