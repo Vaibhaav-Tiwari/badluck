@@ -21,6 +21,7 @@ import type {
   Fault,
   HistoryEntry,
   NodeId,
+  NodeView,
   Op,
   Plan,
   Timer,
@@ -29,6 +30,7 @@ import type {
   TracePayload,
   TraceStats,
   Violation,
+  World,
 } from "./types.ts";
 import { endOf } from "./validate.ts";
 
@@ -81,6 +83,21 @@ const us = (ms: number) => Math.round(ms * 1000);
 /** µs → ms */
 const ms = (us: number) => us / 1000;
 
+/**
+ * Checks get to see the engine's own list of events, as copying it after every step would be slow.
+ * Shadows the methods that would modify it.
+ */
+function guardedList<T>(): T[] {
+  const list: T[] = [];
+  for (const name of ["push", "pop", "shift", "unshift", "splice", "sort", "reverse", "fill"]) {
+    const value = () => {
+      throw new TypeError(`world.events is read-only. Copy it first: [...events].${name}()`);
+    };
+    Object.defineProperty(list, name, { value });
+  }
+  return list;
+}
+
 /** Executes one plan. Single use. */
 export class Simulation {
   readonly #scenario: AnyScenario;
@@ -107,15 +124,11 @@ export class Simulation {
   readonly #messageCounts = new Map<string, number>();
   readonly #usedFaults = new Set<string>();
 
-  readonly #events: TraceEvent[] = [];
+  readonly #events = guardedList<TraceEvent>();
   readonly #lastInLane = new Map<string, number>();
-  readonly #history: HistoryEntry[] = [];
-  readonly #world: {
-    t: number;
-    nodes: Record<NodeId, MutableNodeView>;
-    history: HistoryEntry[];
-    events: TraceEvent[];
-  };
+  /** Frozen, and replaced when something changes, since checks get to see it. */
+  #history: readonly HistoryEntry[] = Object.freeze([]);
+  readonly #world: World;
   readonly #invariants: [string, Check][];
   readonly #stats = { steps: 0, sent: 0, delivered: 0, dropped: 0 };
   #linearizability: TraceStats["linearizability"] = null;
@@ -153,10 +166,23 @@ export class Simulation {
     this.#diskTime = { op: us(op), sync: us(sync) };
     this.#invariants = Object.entries(scenario.invariants ?? {});
 
-    const views: Record<NodeId, MutableNodeView> = {};
+    const views: Record<NodeId, NodeView> = {};
     for (const id of this.#nodeIds) {
-      const view = { up: false, paused: false, incarnation: 0, state: null };
-      views[id] = view;
+      const view: MutableNodeView = { up: false, paused: false, incarnation: 0, state: null };
+      views[id] = Object.freeze({
+        get up() {
+          return view.up;
+        },
+        get paused() {
+          return view.paused;
+        },
+        get incarnation() {
+          return view.incarnation;
+        },
+        get state() {
+          return view.state;
+        },
+      });
       this.#machines.set(id, {
         id,
         clock: new MachineClock(),
@@ -167,7 +193,18 @@ export class Simulation {
         backlog: [],
       });
     }
-    this.#world = { t: 0, nodes: views, history: this.#history, events: this.#events };
+    const now = () => ms(this.#now);
+    const history = () => this.#history;
+    this.#world = Object.freeze({
+      get t() {
+        return now();
+      },
+      nodes: Object.freeze(views),
+      get history() {
+        return history();
+      },
+      events: this.#events,
+    });
     this.#scheduleInitial();
   }
 
@@ -237,7 +274,6 @@ export class Simulation {
       if (entry.cancelled) continue;
       if (entry.t > this.#now) {
         this.#now = entry.t;
-        this.#world.t = ms(entry.t);
         this.#entriesThisInstant = 0;
       } else if (++this.#entriesThisInstant > MAX_AT_ONE_INSTANT) {
         throw this.#fail(
@@ -320,8 +356,8 @@ export class Simulation {
 
   #trace(): Trace {
     const used = this.#usedFaults;
-    const events = this.#events;
-    const history = this.#history;
+    const events = [...this.#events];
+    const history = [...this.#history];
     const violation = this.#violation;
     let hash: string | undefined;
     return {
@@ -418,6 +454,12 @@ export class Simulation {
   // -------------------------------------------------------------------------------------------
   // Recording and scheduling
 
+  #record(index: number, entry: HistoryEntry): void {
+    const history = [...this.#history];
+    history[index] = Object.freeze(entry);
+    this.#history = Object.freeze(history);
+  }
+
   #emit(node: string | null, cause: number | null, payload: TracePayload): number {
     const id = this.#events.length;
     if (id >= this.#maxEvents) {
@@ -432,9 +474,14 @@ export class Simulation {
       prev = this.#lastInLane.get(node) ?? null;
       this.#lastInLane.set(node, id);
     }
-    this.#events.push(
-      Object.freeze({ id, t: ms(this.#now), node, cause, prev, ...payload }) as TraceEvent,
-    );
+    this.#events[id] = Object.freeze({
+      id,
+      t: ms(this.#now),
+      node,
+      cause,
+      prev,
+      ...payload,
+    }) as TraceEvent;
     return id;
   }
 
@@ -797,15 +844,16 @@ export class Simulation {
   #invoke(op: Op): Outcome {
     const lane = op.client;
     const index = this.#history.length;
-    const entry = { op: op.id, client: op.client, input: op.input, start: ms(this.#now) };
-    this.#history.push({ ...entry, status: "unknown", end: null, reason: "still running" });
-    this.#begin(lane, null, { kind: "invoke", op: op.id, input: op.input });
+    const asked = freezeJson(op.input, "input");
+    const entry = { op: op.id, client: op.client, input: asked, start: ms(this.#now) };
+    this.#record(index, { ...entry, status: "unknown", end: null, reason: "still running" });
+    this.#begin(lane, null, { kind: "invoke", op: op.id, input: asked });
     const process = this.#spawn(lane, `op/${op.id}`, new MachineClock());
 
     const succeed = (result: unknown) => {
       if (!this.#admit(process)) return;
       const output = result === undefined ? null : freezeJson(result, "output");
-      this.#history[index] = { ...entry, status: "ok", end: ms(this.#now), output };
+      this.#record(index, { ...entry, status: "ok", end: ms(this.#now), output });
       this.#emit(lane, this.#cause, { kind: "respond", op: op.id, output });
       this.#kill(process);
     };
@@ -813,7 +861,7 @@ export class Simulation {
       if (!(error instanceof Indeterminate)) throw error;
       if (!this.#admit(process)) return;
       const reason = error.message;
-      this.#history[index] = { ...entry, status: "unknown", end: null, reason };
+      this.#record(index, { ...entry, status: "unknown", end: null, reason });
       this.#emit(lane, this.#cause, { kind: "give-up", op: op.id, reason });
       this.#kill(process);
     };

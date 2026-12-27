@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { type AnyScenario, run } from "../src/index.ts";
+import { type AnyScenario, run, type World } from "../src/index.ts";
 import { type AnyEnv, logs, plan, sim } from "./helpers.ts";
 
 const names = [
@@ -298,6 +298,41 @@ describe("bad input", () => {
     const error = await run(bad, plan()).catch((e) => e);
     expect(error).toMatchObject({ code: "invalid-scenario" });
     expect(error.message).toMatch(message);
+  });
+
+  // Types are not checked when Node runs a .ts file, and `history.reverse()` is easily written.
+  test.each<[string, (world: World) => unknown]>([
+    ["history", ({ history }) => (history as unknown[]).reverse()],
+    ["history entries", ({ history }) => Object.assign(history[0] ?? {}, { status: "ok" })],
+    ["inputs", ({ history }) => Object.assign((history[0]?.input as object) ?? {}, { n: 2 })],
+    ["events", ({ events }) => (events as unknown[]).sort()],
+    ["events", ({ events }) => (events as unknown[]).pop()],
+    ["nodes", ({ nodes }) => Object.assign(nodes.a!, { up: false })],
+    ["the world", (world) => Object.assign(world, { t: 0 })],
+  ])("a check that modifies %s is an error, and cannot change the run", async (_name, modify) => {
+    const ops = ["o", "p"].map((id) => ({ id, client: "c", at: 1, input: { n: 1 } }));
+    const nosy = {
+      ...scenario,
+      invariants: { nosy: (w: World) => modify(w) === undefined || true },
+    };
+    await expect(run(nosy as AnyScenario, plan({ ops }))).rejects.toMatchObject({
+      code: "scenario-threw",
+    });
+    const quiet = {
+      ...scenario,
+      invariants: {
+        quiet: (w: World) => {
+          try {
+            modify(w);
+          } catch {}
+          return true;
+        },
+      },
+    } as AnyScenario;
+    const trace = await run(quiet, plan({ ops }));
+    expect(trace.hash).toBe((await run(scenario, plan({ ops }))).hash);
+    trace.events.reverse(); // The trace belongs to the caller.
+    trace.history.reverse();
   });
 
   test("a check that returns a promise is an error, not a violation", async () => {

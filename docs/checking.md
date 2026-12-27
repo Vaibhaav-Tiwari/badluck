@@ -51,7 +51,8 @@ the `signal` ended the search before the first one, it rejects, because then not
 | `model`         | Once, at the end, over the client history           | `linearizable`     |
 | (always)        | Node and client code must not throw                 | The error's `name` |
 
-A check returns `true`, or a sentence saying what is wrong. It cannot be `async`. A scenario with a
+A check returns `true`, or a sentence saying what is wrong. It cannot be `async`, and
+what it sees is read-only: to sort the history, copy it. A scenario with a
 property, a kind of fault or an option that badluck does not know is refused with `invalid-scenario`:
 ignoring a misspelled `invariants` would look like a clean search.
 
