@@ -33,6 +33,8 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
   const [edited, setEdited] = useState<Record<string, string>>(shared?.files ?? {});
   const [variant, setVariant] = useState<Variant>(shared?.variant ?? "broken");
   const [tab, setTab] = useState(`${shared?.variant ?? "broken"}.ts`);
+  /** Counts how often a file was put back, which the editor cannot know by itself. */
+  const [restored, setRestored] = useState(0);
   const [compare, setCompare] = useState(false);
   const [maxRuns, setMaxRuns] = useState(2000);
   const [seed, setSeed] = useState(1);
@@ -241,7 +243,7 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
               <p class="loading">Fetching the code…</p>
             ) : (
               <Editor
-                name={`${slug}/${tab}`}
+                name={`${tab} ${restored}`}
                 label={`Code of ${tab}`}
                 value={textOf(tab)}
                 against={compare && other !== null ? textOf(other) : null}
@@ -263,7 +265,10 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
               <button
                 type="button"
                 class="link"
-                onClick={() => setEdited(({ [tab]: _, ...rest }) => rest)}
+                onClick={() => {
+                  setEdited(({ [tab]: _, ...rest }) => rest);
+                  setRestored((n) => n + 1);
+                }}
               >
                 Put {tab} back
               </button>

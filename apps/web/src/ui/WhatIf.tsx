@@ -232,7 +232,7 @@ export function PlanView({
                   type="button"
                   class="small"
                   disabled={busy}
-                  aria-label={`Undo: ${describeFault(fault)}`}
+                  aria-label={`Undo it: ${describeFault(fault)}`}
                   onClick={() => onEdit({ kind: "remove-fault", id: fault.id })}
                 >
                   Undo it
@@ -252,7 +252,7 @@ export function PlanView({
                 type="button"
                 class="small"
                 disabled={busy}
-                aria-label={`Leave out: ${describeOp(op)}`}
+                aria-label={`Leave it out: ${describeOp(op)}`}
                 onClick={() => onEdit({ kind: "remove-op", id: op.id })}
               >
                 Leave it out

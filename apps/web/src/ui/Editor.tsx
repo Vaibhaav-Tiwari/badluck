@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
 interface Props {
-  /** A different name means a different file, with an undo history of its own. */
+  /**
+   * A different name means a different file, with an undo history of its own. The editor owns the
+   * text after that: writing back what it reported would undo what was typed in the meantime.
+   */
   name: string;
+  /** The text to start with. */
   value: string;
   /** Show the difference to this text. */
   against: string | null;
@@ -47,7 +51,6 @@ export function Editor({ name, value, against, onChange, label }: Props) {
   }, [module, name, onChange === null, label]);
 
   useEffect(() => handle.current?.compare(against), [against]);
-  useEffect(() => handle.current?.set(value), [value]);
 
   return (
     <div class="editor" ref={host}>

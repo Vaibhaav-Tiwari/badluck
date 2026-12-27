@@ -94,10 +94,6 @@ export function createEditor(parent: HTMLElement, options: Options) {
   });
   let against = options.against;
   return {
-    set(value: string) {
-      if (view.state.doc.toString() === value) return;
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } });
-    },
     compare(text: string | null) {
       if (text === against) return;
       against = text;

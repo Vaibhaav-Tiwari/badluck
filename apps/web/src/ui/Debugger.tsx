@@ -187,8 +187,8 @@ export function Debugger({ trace, rerun, noRerun, autoplay = false, onShow }: De
       {branch === null ? (
         <Verdict trace={shown} onFind={() => act({ type: "goto", event: last, past: true })} />
       ) : (
-        <div class="compare-head">
-          <h3>What if: {branch.edits.map((e) => describeEdit(e, trace)).join("; ")}</h3>
+        <div class="compare-head" key="compare-head">
+          <h2>What if: {branch.edits.map((e) => describeEdit(e, trace)).join("; ")}</h2>
           <p>
             {branch.divergence === null
               ? "It made no difference: both runs are the same, event for event."
@@ -202,6 +202,7 @@ export function Debugger({ trace, rerun, noRerun, autoplay = false, onShow }: De
 
       {/* biome-ignore lint/a11y/useSemanticElements: a field set is for forms */}
       <div
+        key="diagrams"
         class="diagrams"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys move through events here
         tabIndex={0}
@@ -342,7 +343,7 @@ function Verdict({ trace, onFind }: { trace: Trace; onFind: () => void }) {
   if (violation === null) {
     return (
       <div class="verdict" data-broken="false">
-        <h3>Nothing went wrong in this run</h3>
+        <h2>Nothing went wrong in this run</h2>
         <p>
           {trace.stats.linearizability === "unknown"
             ? "Except that the client history was too hard to judge, so this is not a pass."
@@ -353,9 +354,9 @@ function Verdict({ trace, onFind }: { trace: Trace; onFind: () => void }) {
   }
   return (
     <div class="verdict" data-broken="true">
-      <h3>
+      <h2>
         Broken after <span class="figure">{formatTime(violation.t)}</span>
-      </h3>
+      </h2>
       <p>
         {violation.message}.{" "}
         <button type="button" class="link" onClick={onFind}>
