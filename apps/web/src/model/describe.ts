@@ -38,7 +38,7 @@ export function describeEvent(trace: Trace, event: TraceEvent): string {
     case "timer-set":
       return event.sleep
         ? `sleeps until ${formatTime(event.fires)}`
-        : `sets a timer for ${formatTime(event.fires)}`;
+        : `sets a timer that ends at ${formatTime(event.fires)}`;
     case "timer-fire":
       return "timer fires";
     case "send":

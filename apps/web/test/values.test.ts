@@ -159,6 +159,9 @@ describe("untrusted input", () => {
     expect(parseCase(JSON.stringify(trace)).trace).toEqual(copy(trace));
     expect(parseCase(JSON.stringify({ scenario, plan }))).toEqual({ scenario, plan, trace: null });
     expect(parseCase(JSON.stringify({ scenario, trace })).plan).toEqual(plan);
+    // As the command line writes it.
+    const saved = { format: "badluck-case", version: 1, source: { file: "a.ts" }, shrunk: null };
+    expect(parseCase(JSON.stringify({ ...saved, trace })).trace).toEqual(copy(trace));
   });
 
   test("whatever is changed in a trace, it is refused or still safe to index", async () => {

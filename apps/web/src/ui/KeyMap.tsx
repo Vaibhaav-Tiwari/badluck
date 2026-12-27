@@ -36,9 +36,12 @@ const SIGNS: [shape: GlyphShape, trouble: boolean, meaning: string][] = [
 
 export function KeyMap({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
+    // By default that is the button at the end, and small screens would scroll there.
+    title.current!.focus();
     return () => element.close();
   }, []);
   return (
@@ -53,7 +56,9 @@ export function KeyMap({ onClose }: { onClose: () => void }) {
       }}
     >
       <div>
-        <h2 id="keys-title">Keys and signs</h2>
+        <h2 id="keys-title" ref={title} tabIndex={-1}>
+          Keys and signs
+        </h2>
         <p>Keys work while the focus is inside the debugger.</p>
         <dl class="keys">
           {KEYS.map(([keys, meaning]) => (

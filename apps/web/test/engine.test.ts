@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { exhibits } from "@badluck/museum";
-import { type Plan, run, type Trace } from "badluck";
+import { check, type Plan, run, type Trace } from "badluck";
 import { describe, expect, test } from "vitest";
 import { execute } from "../src/engine/jobs.ts";
 import type { Job, Report } from "../src/engine/protocol.ts";
+import { scenario } from "../src/sample.ts";
 
 const museum = new URL("../../../packages/museum/src/", import.meta.url);
 
@@ -96,5 +97,13 @@ describe("edited code", () => {
   ])("with %s fails with an explanation", async (_what, edit, message) => {
     const [report] = await reports(job(edit));
     expect(report).toMatchObject({ type: "failed", message: expect.stringContaining(message) });
+  });
+});
+
+test("the program on the home page has the bug that the text beside it describes", async () => {
+  const story = check(scenario, { runs: 200 });
+  await expect(story).rejects.toThrow("two requests got the same number");
+  await expect(story).rejects.toMatchObject({
+    trace: { plan: { faults: [{ kind: "crash", disk: "lose-unsynced" }] } },
   });
 });

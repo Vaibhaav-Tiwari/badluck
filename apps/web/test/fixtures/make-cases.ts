@@ -12,5 +12,7 @@ const save = async (name: string, plan = allFaults) => {
 };
 await save("five-nodes.json");
 const op = makePlan(quorum, 3).ops[0]!;
-const ops = Array.from({ length: 400 }, (_, i) => ({ ...op, id: `op${i}`, at: i * 2 }));
-await save("large.json", { ...allFaults, ops });
+const many = (length: number) =>
+  Array.from({ length }, (_, i) => ({ ...op, id: `op${i}`, at: (i * 800) / length }));
+await save("medium.json", { ...allFaults, ops: many(100) });
+await save("large.json", { ...allFaults, ops: many(400) });

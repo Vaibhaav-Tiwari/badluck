@@ -414,11 +414,11 @@ function Progress({ status, maxRuns }: { status: Status; maxRuns: number }) {
 
 const TallyLine = ({ tally }: { tally: Tally }) => (
   <p class="tally">
-    <span class="figure">{number.format(tally.runs)}</span> runs,{" "}
+    <span class="figure">{number.format(tally.runs)}</span> {tally.runs === 1 ? "run" : "runs"},{" "}
     <span class="figure">{number.format(tally.events)}</span> events,{" "}
     <span class="figure">{number.format(tally.states)}</span> different states
     {tally.undecided > 0 &&
-      `. In ${number.format(tally.undecided)} runs the history was too hard to judge`}
+      `. In ${number.format(tally.undecided)} of them the history was too hard to judge`}
   </p>
 );
 

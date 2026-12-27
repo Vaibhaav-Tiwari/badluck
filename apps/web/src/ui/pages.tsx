@@ -5,6 +5,7 @@ import { museumSources, runMuseum } from "../engine/museum.ts";
 import type { Target } from "../engine/protocol.ts";
 import type { Edit } from "../model/edits.ts";
 import type { CaseFile } from "../model/parse.ts";
+import SAMPLE from "../sample.ts?raw";
 import { Debugger } from "./Debugger.tsx";
 import { Editor } from "./Editor.tsx";
 import { ShareLink } from "./ShareLink.tsx";
@@ -149,32 +150,6 @@ function Entry({ exhibit }: { exhibit: Exhibit }) {
 
 const count = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
-const SAMPLE = `import type { Env, Scenario } from "badluck";
-
-async function counter(env: Env) {
-  let n = Number((await env.disk.read("n")) ?? 0);
-  env.onMessage(async (from) => {
-    n++;
-    await env.disk.write("n", String(n));
-    env.send(from, n);
-  });
-}
-
-export const scenario: Scenario = {
-  name: "counter",
-  nodes: { server: counter },
-  client: (env) => env.request("server", "add"),
-  workload: (gen) => gen.ops({ count: 5, clients: ["alice"], input: () => null }),
-  faults: { crash: { max: 1 } },
-  duration: 500,
-  invariants: {
-    "answers never repeat": ({ history }) => {
-      const answers = history.flatMap((h) => (h.status === "ok" ? [h.output] : []));
-      return new Set(answers).size === answers.length || "two requests got the same number";
-    },
-  },
-};`;
-
 function OwnCode() {
   return (
     <section class="own" id="use" aria-labelledby="own-title">
@@ -190,6 +165,12 @@ function OwnCode() {
           power failure makes it count the same number twice.
         </p>
         <p>
+          <code>check(scenario)</code> in a test looks for such a failure, shrinks it and tells its
+          story. On the command line, <code>badluck run counter.scenario.ts</code> does the same and
+          saves a case file. Drop that anywhere on this page to look at it. It stays on your
+          computer.
+        </p>
+        <p>
           It does not run programs that open real sockets or files. And when a search finds nothing,
           that means nothing was found in that many runs, not that the program is correct.
         </p>
@@ -200,7 +181,7 @@ function OwnCode() {
       {/* biome-ignore lint/a11y/useSemanticElements: a field set is for forms */}
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrolls sideways on small screens */}
       <pre tabIndex={0} role="group" aria-label="Example scenario">
-        <code>{SAMPLE}</code>
+        <code>{SAMPLE.trim()}</code>
       </pre>
     </section>
   );

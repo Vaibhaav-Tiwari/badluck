@@ -339,6 +339,9 @@ nav a:hover,
 nav .link:hover {
   text-decoration: underline 2px;
 }
+#keys-title:focus {
+  outline: none;
+}
 nav .icon {
   border-color: transparent;
 }
@@ -1169,8 +1172,16 @@ kbd {
   .hero p {
     font-size: 1rem;
   }
+  .top {
+    position: relative;
+  }
   nav {
     gap: 0 16px;
+  }
+  nav .icon {
+    position: absolute;
+    top: 6px;
+    right: 0;
   }
   .live > .summary {
     display: block;
