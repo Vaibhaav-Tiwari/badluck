@@ -1,0 +1,19 @@
+{
+  "name": "@badluck/web",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@badluck/museum": "workspace:*",
+    "badluck": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "catalog:"
+  }
+}
