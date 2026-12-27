@@ -164,7 +164,13 @@ async function runCommand(target: string, options: Options): Promise<number> {
   ).finally(status.clear);
 
   if (found === null) {
-    if (counts.runs > 0 && counts.undecided === counts.runs) {
+    if (counts.runs === 0) {
+      throw new HarnessError(
+        "the time was up before the first run, so nothing was checked",
+        "undecided",
+      );
+    }
+    if (counts.undecided === counts.runs) {
       throw new HarnessError(
         "the linearizability checker gave up on the history of every run, so nothing was " +
           "checked. Use fewer operations or clients, or give the model a key().",
@@ -218,6 +224,13 @@ async function replayCommand(target: string, options: Options): Promise<number> 
       print(
         `${paint("The violation does not happen any more", "good")} under this plan.\n` +
           "The code has changed since the case was saved. To look for other plans that break it, " +
+  if (trace.stats.linearizability === "unknown") {
+    throw new HarnessError(
+      "the linearizability checker gave up on the history, so whether the violation still happens " +
+        "is not known",
+      "undecided",
+    );
+  }
           "search again.",
       );
     }

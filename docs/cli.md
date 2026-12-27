@@ -66,7 +66,8 @@ contents and logs of your simulated system, so look before you share one.
 
 `badluck replay` runs the plan of a case twice. If the two differ, the scenario depends on something
 outside the simulation, which is an error. Otherwise it reports whether the violation is still there,
-and whether the run is exactly the saved one.
+and whether the run is exactly the saved one. If the linearizability checker now gives up, that is not
+known, which is an error too.
 
 `badluck shrink` shrinks a case saved with `--no-shrink`, or again after the code changed only in ways
 that do not affect the run. It writes `<case>.min.json` unless there is `--out`.
@@ -82,11 +83,11 @@ plan against the broken and the fixed version. The exit code is 0 if they behave
 `violation`, `oneMinimal`, `removals`, `explanation`, `caseFile` and the `replay` command. What the code
 under test prints goes to stderr.
 
-| Exit code | Meaning                                                                                    |
-| --------- | ------------------------------------------------------------------------------------------ |
-| 0         | No violation found within the runs made. Not a proof                                       |
-| 1         | A violation                                                                                |
-| 2         | Wrong usage, or no trustworthy result: `Date.now()` in simulated code, a run that hangs... |
+| Exit code | Meaning                                                                                                     |
+| --------- | ----------------------------------------------------------------------------------------------------------- |
+| 0         | No violation found within the runs made. Not a proof                                                        |
+| 1         | A violation                                                                                                 |
+| 2         | Wrong usage, or no trustworthy result: `Date.now()` in simulated code, a run that hangs, nothing checked... |
 
 There are no colours if `NO_COLOR` is set or the output is not a terminal.
 

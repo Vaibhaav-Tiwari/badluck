@@ -42,7 +42,7 @@ function badluck(args: string[], env: Record<string, string> = {}) {
 const json = (args: string[], env?: Record<string, string>) => {
   const { status, stdout, stderr } = badluck([...args, "--json"], env);
   try {
-    return { status, output: JSON.parse(stdout) };
+    return { status, stderr, output: JSON.parse(stdout) };
   } catch {
     throw new Error(`not JSON: ${stdout}\n${stderr}`);
   }
@@ -176,6 +176,12 @@ describe("run", () => {
     expect(output.seconds).toBeLessThan(5);
   });
 
+  test("a search that ran out of time before the first run did not pass", () => {
+    const { status, output } = json(["run", "ledger.ts", "--time", "0.0001ms"]);
+    expect(status).toBe(2);
+    expect(output).toMatchObject({ result: "error", code: "undecided" });
+  });
+
   test("a file with several scenarios needs a choice", () => {
     const { status, stderr } = badluck(["run", "several.ts"]);
     expect(status).toBe(2);
@@ -232,6 +238,24 @@ describe("replay", () => {
     expect(json(["replay", output.caseFile]).output).toMatchObject({
       result: "violation",
       reproduced: true,
+    });
+  });
+
+  test("an unknown verdict is not a pass", () => {
+    const source = (model: string) => `
+      const inputs = [...Array(12).keys(), "read"];
+      export default { name: "hard", nodes: {}, faults: {}, duration: 100,
+        client: (env, { input }) => (input === "read" ? ["never"] : env.sleep(1e6)),
+        workload: () => inputs.map((input) => ({ id: "op" + input, client: "c", at: 0, input })),
+        model: { initial: () => [], step: ${model} } };`;
+    const file = join(dir, "hard.ts");
+    writeFileSync(file, source("(s, i, o) => !o.known && { state: s }"));
+    const { output } = json(["run", "hard.ts", "--no-shrink"]);
+    expect(output.violation.name).toBe("linearizable");
+    writeFileSync(file, source('(s, i) => i !== "read" && { state: [...s, i] }'));
+    expect(json(["replay", output.caseFile])).toMatchObject({
+      status: 2,
+      output: { result: "error", code: "undecided" },
     });
   });
 
