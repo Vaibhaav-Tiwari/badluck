@@ -23,7 +23,9 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "generate": "node scripts/generate.ts",
+    "soak": "node scripts/soak.ts"
   },
   "dependencies": {
     "badluck": "workspace:*"
