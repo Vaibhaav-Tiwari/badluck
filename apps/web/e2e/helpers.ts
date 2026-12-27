@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { exhibits } from "@badluck/museum";
-import { expect, type Page } from "@playwright/test";
+import { type BrowserContext, expect, type Page } from "@playwright/test";
 import type { Trace } from "badluck";
 import { encodeShare } from "../src/model/share.ts";
 
@@ -40,4 +40,11 @@ export function watchForErrors(page: Page): string[] {
     if (message.type() === "error") errors.push(message.text());
   });
   return errors;
+}
+
+/** Allows a test to look at the clipboard. Only Chromium lets it; the others return `false`. */
+export async function clipboardOf(context: BrowserContext): Promise<boolean> {
+  if (context.browser()?.browserType().name() !== "chromium") return false;
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  return true;
 }

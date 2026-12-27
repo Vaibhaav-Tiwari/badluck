@@ -14,7 +14,9 @@ export function ShareLink({ shared }: { shared: Shared }) {
     try {
       const url = new URL(location.href);
       url.hash = `/share/${await encodeShare(shared)}`;
-      const copied = await navigator.clipboard.writeText(url.href).then(
+      // Without https there is no clipboard, and a browser may refuse. The link is shown anyway.
+      const copy = async () => navigator.clipboard.writeText(url.href);
+      const copied = await copy().then(
         () => true,
         () => false,
       );

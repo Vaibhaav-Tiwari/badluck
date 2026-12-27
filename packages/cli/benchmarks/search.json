@@ -1,324 +1,3845 @@
 {
-  "trials": 30,
-  "maxRuns": 2000,
-  "results": {
-    "wal-ack-before-fsync": {
-      "random": {
-        "found": 30,
-        "medianRuns": 2,
-        "runsPerViolation": 2.5,
-        "seconds": 0.1,
-        "trials": [
-          {
-            "seed": 1,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 1000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 2000001,
-            "runs": 2,
-            "found": true
-          },
-          {
-            "seed": 3000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 4000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 5000001,
-            "runs": 2,
-            "found": true
-          },
-          {
-            "seed": 6000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 7000001,
-            "runs": 7,
-            "found": true
-          },
-          {
-            "seed": 8000001,
-            "runs": 8,
-            "found": true
-          },
-          {
-            "seed": 9000001,
-            "runs": 5,
-            "found": true
-          },
-          {
-            "seed": 10000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 11000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 12000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 13000001,
-            "runs": 5,
-            "found": true
-          },
-          {
-            "seed": 14000001,
-            "runs": 2,
-            "found": true
-          },
-          {
-            "seed": 15000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 16000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 17000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 18000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 19000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 20000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 21000001,
-            "runs": 2,
-            "found": true
-          },
-          {
-            "seed": 22000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 23000001,
-            "runs": 2,
-            "found": true
-          },
-          {
-            "seed": 24000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 25000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 26000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 27000001,
-            "runs": 5,
-            "found": true
-          },
-          {
-            "seed": 28000001,
-            "runs": 2,
-            "found": true
-          },
-          {
-            "seed": 29000001,
-            "runs": 1,
-            "found": true
-          }
-        ]
-      },
-      "guided": {
-        "found": 30,
-        "medianRuns": 2,
-        "runsPerViolation": 2.5,
-        "seconds": 0.04,
-        "trials": [
-          {
-            "seed": 1,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 1000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 2000001,
-            "runs": 2,
-            "found": true
-          },
-          {
-            "seed": 3000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 4000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 5000001,
-            "runs": 2,
-            "found": true
-          },
-          {
-            "seed": 6000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 7000001,
-            "runs": 7,
-            "found": true
-          },
-          {
-            "seed": 8000001,
-            "runs": 8,
-            "found": true
-          },
-          {
-            "seed": 9000001,
-            "runs": 5,
-            "found": true
-          },
-          {
-            "seed": 10000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 11000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 12000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 13000001,
-            "runs": 5,
-            "found": true
-          },
-          {
-            "seed": 14000001,
-            "runs": 2,
-            "found": true
-          },
-          {
-            "seed": 15000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 16000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 17000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 18000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 19000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 20000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 21000001,
-            "runs": 2,
-            "found": true
-          },
-          {
-            "seed": 22000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 23000001,
-            "runs": 2,
-            "found": true
-          },
-          {
-            "seed": 24000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 25000001,
-            "runs": 1,
-            "found": true
-          },
-          {
-            "seed": 26000001,
-            "runs": 3,
-            "found": true
-          },
-          {
-            "seed": 27000001,
-            "runs": 5,
-            "found": true
-          },
-          {
-            "seed": 28000001,
-            "runs": 2,
-            "found": true
-          },
-          {
-            "seed": 29000001,
-            "runs": 1,
-            "found": true
-          }
-        ]
-      }
-    }
+ "trials": 30,
+ "maxRuns": 10000,
+ "results": {
+  "wal-ack-before-fsync": {
+   "random": {
+    "found": 30,
+    "medianRuns": 2,
+    "runsPerViolation": 2.5,
+    "seconds": 0.07,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 7,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 8,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 1,
+      "found": true
+     }
+    ]
+   },
+   "guided": {
+    "found": 30,
+    "medianRuns": 2,
+    "runsPerViolation": 2.5,
+    "seconds": 0.03,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 7,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 8,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 1,
+      "found": true
+     }
+    ]
+   }
+  },
+  "rename-without-fsync": {
+   "random": {
+    "found": 30,
+    "medianRuns": 2,
+    "runsPerViolation": 2.3,
+    "seconds": 0.03,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 8,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 1,
+      "found": true
+     }
+    ]
+   },
+   "guided": {
+    "found": 30,
+    "medianRuns": 2,
+    "runsPerViolation": 2.3,
+    "seconds": 0.02,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 8,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 1,
+      "found": true
+     }
+    ]
+   }
+  },
+  "lock-without-fencing": {
+   "random": {
+    "found": 30,
+    "medianRuns": 6.5,
+    "runsPerViolation": 9.2,
+    "seconds": 0.16,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 26,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 11,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 4,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 13,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 10,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 15,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 18,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 14,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 13,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 30,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 12,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 22,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 6,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 19,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 15,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 7,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 11,
+      "found": true
+     }
+    ]
+   },
+   "guided": {
+    "found": 30,
+    "medianRuns": 6.5,
+    "runsPerViolation": 10.8,
+    "seconds": 0.18,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 60,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 12,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 4,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 19,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 10,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 19,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 20,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 12,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 17,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 15,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 12,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 30,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 6,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 15,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 27,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 7,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 11,
+      "found": true
+     }
+    ]
+   }
+  },
+  "last-write-wins": {
+   "random": {
+    "found": 30,
+    "medianRuns": 34,
+    "runsPerViolation": 37.8,
+    "seconds": 0.93,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 19,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 14,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 43,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 37,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 107,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 10,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 34,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 86,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 34,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 98,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 11,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 74,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 75,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 10,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 36,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 35,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 42,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 16,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 17,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 22,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 7,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 88,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 103,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 38,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 39,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 30,
+      "found": true
+     }
+    ]
+   },
+   "guided": {
+    "found": 30,
+    "medianRuns": 40,
+    "runsPerViolation": 55.5,
+    "seconds": 1.18,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 39,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 35,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 130,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 61,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 37,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 10,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 115,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 98,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 40,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 222,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 15,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 87,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 40,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 10,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 35,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 59,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 36,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 51,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 43,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 52,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 7,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 129,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 99,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 85,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 34,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 86,
+      "found": true
+     }
+    ]
+   }
+  },
+  "read-without-write-back": {
+   "random": {
+    "found": 30,
+    "medianRuns": 484,
+    "runsPerViolation": 685.6,
+    "seconds": 14.08,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 35,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 373,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 607,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 194,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 150,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 473,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 2616,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 2741,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 450,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 940,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 52,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 152,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 1440,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 473,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 735,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 296,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 574,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 1089,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 1004,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 950,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 495,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 1199,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 182,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 59,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 262,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 509,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 343,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 708,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 1179,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 287,
+      "found": true
+     }
+    ]
+   },
+   "guided": {
+    "found": 30,
+    "medianRuns": 683,
+    "runsPerViolation": 883.9,
+    "seconds": 14.06,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 86,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 1432,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 549,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 700,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 549,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 292,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 5872,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 532,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 740,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 103,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 143,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 20,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 666,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 417,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 120,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 1151,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 492,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 2304,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 540,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 30,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 2075,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 733,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 720,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 157,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 758,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 917,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 1320,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 1207,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 832,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 1061,
+      "found": true
+     }
+    ]
+   }
+  },
+  "truncate-to-high-watermark": {
+   "random": {
+    "found": 30,
+    "medianRuns": 355,
+    "runsPerViolation": 551.2,
+    "seconds": 53.22,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 250,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 209,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 1189,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 462,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 309,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 9,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 509,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 6,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 323,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 769,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 40,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 1234,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 882,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 206,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 370,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 2009,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 731,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 46,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 21,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 1239,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 581,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 133,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 127,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 1103,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 885,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 287,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 1047,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 340,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 1164,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 57,
+      "found": true
+     }
+    ]
+   },
+   "guided": {
+    "found": 30,
+    "medianRuns": 269.5,
+    "runsPerViolation": 323.3,
+    "seconds": 31.6,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 60,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 312,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 176,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 222,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 435,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 9,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 262,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 6,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 277,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 833,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 119,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 311,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 199,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 405,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 151,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 690,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 1033,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 124,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 48,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 78,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 551,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 589,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 482,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 245,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 480,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 99,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 614,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 351,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 524,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 14,
+      "found": true
+     }
+    ]
+   }
+  },
+  "two-phase-commit-abort": {
+   "random": {
+    "found": 30,
+    "medianRuns": 11.5,
+    "runsPerViolation": 13.3,
+    "seconds": 0.27,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 10,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 2000001,
+      "runs": 19,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 17,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 4000001,
+      "runs": 4,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 9,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 12,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 7000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 38,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 1,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 11000001,
+      "runs": 5,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 12000001,
+      "runs": 29,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 12,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 22,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 15000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 10,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 25,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 29,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 4,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 25,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 7,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 22,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 9,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 27,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 15,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 12,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 11,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 12,
+      "found": true
+     }
+    ]
+   },
+   "guided": {
+    "found": 30,
+    "medianRuns": 11.5,
+    "runsPerViolation": 13.9,
+    "seconds": 0.25,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 10,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 2000001,
+      "runs": 15,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 30,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 4000001,
+      "runs": 4,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 9,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 14,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 7000001,
+      "runs": 1,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 16,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 1,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 11000001,
+      "runs": 5,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 12000001,
+      "runs": 84,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 14,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 13,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 10,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 36,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 16,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 4,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 15,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 21000001,
+      "runs": 7,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 12,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 23000001,
+      "runs": 9,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 2,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 18,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 26000001,
+      "runs": 13,
+      "found": true,
+      "other": "invariant the client is told the truth"
+     },
+     {
+      "seed": 27000001,
+      "runs": 25,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 11,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 13,
+      "found": true
+     }
+    ]
+   }
+  },
+  "paxos-forgotten-promise": {
+   "random": {
+    "found": 30,
+    "medianRuns": 767,
+    "runsPerViolation": 1494.8,
+    "seconds": 24.63,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 756,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 582,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 4713,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 16,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 437,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 2759,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 251,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 2211,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 30,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 599,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 853,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 133,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 135,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 630,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 337,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 929,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 778,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 4456,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 2498,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 2626,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 3747,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 1645,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 6752,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 537,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 3293,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 16,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 132,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 1078,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 51,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 1864,
+      "found": true
+     }
+    ]
+   },
+   "guided": {
+    "found": 30,
+    "medianRuns": 1409,
+    "runsPerViolation": 1585.5,
+    "seconds": 31.13,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 1279,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 1700,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 666,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 26,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 1571,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 1487,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 442,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 2952,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 84,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 2477,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 3479,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 523,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 513,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 1540,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 1270,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 1317,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 2191,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 5517,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 1844,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 1484,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 2155,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 751,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 4908,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 469,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 3119,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 36,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 433,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 1334,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 150,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 1849,
+      "found": true
+     }
+    ]
+   }
+  },
+  "raft-forgotten-vote": {
+   "random": {
+    "found": 30,
+    "medianRuns": 180,
+    "runsPerViolation": 289.6,
+    "seconds": 22.46,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 16,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 139,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 55,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 638,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 245,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 43,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 611,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 409,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 18,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 6,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 146,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 377,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 23,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 605,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 631,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 585,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 20,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 722,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 11,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 258,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 463,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 199,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 114,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 87,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 689,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 161,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 149,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 405,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 861,
+      "found": true
+     }
+    ]
+   },
+   "guided": {
+    "found": 30,
+    "medianRuns": 186,
+    "runsPerViolation": 272.1,
+    "seconds": 23.39,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 34,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 171,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 187,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 173,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 536,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 155,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 616,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 210,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 48,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 6,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 530,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 642,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 67,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 185,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 839,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 358,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 55,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 12,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 11,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 433,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 297,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 12,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 363,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 277,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 388,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 110,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 305,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 127,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 1013,
+      "found": true
+     }
+    ]
+   }
+  },
+  "raft-figure-8": {
+   "random": {
+    "found": 30,
+    "medianRuns": 729,
+    "runsPerViolation": 1268.5,
+    "seconds": 346.86,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 40,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 552,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 221,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 516,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 709,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 1155,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 4153,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 92,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 152,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 2092,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 977,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 749,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 2629,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 258,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 203,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 3247,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 2580,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 701,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 2075,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 194,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 647,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 2799,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 349,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 2538,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 1765,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 515,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 441,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 1976,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 2758,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 973,
+      "found": true
+     }
+    ]
+   },
+   "guided": {
+    "found": 30,
+    "medianRuns": 1031,
+    "runsPerViolation": 1246.2,
+    "seconds": 262.71,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 111,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 698,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 869,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 643,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 1670,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 641,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 2024,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 364,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 594,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 158,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 3955,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 515,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 2472,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 991,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 291,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 2139,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 1667,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 1229,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 1729,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 183,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 568,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 1759,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 292,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 1220,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 1166,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 47,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 1649,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 3180,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 3490,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 1071,
+      "found": true
+     }
+    ]
+   }
+  },
+  "raft-stale-read": {
+   "random": {
+    "found": 30,
+    "medianRuns": 44.5,
+    "runsPerViolation": 94.8,
+    "seconds": 14.6,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 33,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 371,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 435,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 90,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 129,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 197,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 95,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 14,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 9,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 90,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 36,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 61,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 19,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 47,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 18,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 7,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 466,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 124,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 81,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 109,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 83,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 19,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 24,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 17,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 30,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 42,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 14,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 176,
+      "found": true
+     }
+    ]
+   },
+   "guided": {
+    "found": 30,
+    "medianRuns": 72.5,
+    "runsPerViolation": 135.9,
+    "seconds": 19.98,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 38,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 638,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 69,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 310,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 460,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 493,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 91,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 25,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 9,
+      "found": true
+     },
+     {
+      "seed": 9000001,
+      "runs": 326,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 3,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 123,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 15,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 50,
+      "found": true
+     },
+     {
+      "seed": 14000001,
+      "runs": 113,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 51,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 7,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 227,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 121,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 105,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 48,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 310,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 45,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 5,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 76,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 32,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 112,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 45,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 20,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 109,
+      "found": true
+     }
+    ]
+   }
+  },
+  "raft-membership-change": {
+   "random": {
+    "found": 30,
+    "medianRuns": 786,
+    "runsPerViolation": 1170.5,
+    "seconds": 166.97,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 215,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 1981,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 2362,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 84,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 291,
+      "found": true,
+      "other": "invariant at most one leader per term"
+     },
+     {
+      "seed": 5000001,
+      "runs": 745,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 228,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 3722,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 160,
+      "found": true,
+      "other": "invariant at most one leader per term"
+     },
+     {
+      "seed": 9000001,
+      "runs": 605,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 1072,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 2559,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 286,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 274,
+      "found": true,
+      "other": "invariant at most one leader per term"
+     },
+     {
+      "seed": 14000001,
+      "runs": 311,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 1211,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 2493,
+      "found": true
+     },
+     {
+      "seed": 17000001,
+      "runs": 835,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 827,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 3407,
+      "found": true,
+      "other": "invariant at most one leader per term"
+     },
+     {
+      "seed": 20000001,
+      "runs": 1394,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 3581,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 1553,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 696,
+      "found": true
+     },
+     {
+      "seed": 24000001,
+      "runs": 542,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 231,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 118,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 40,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 1984,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 1307,
+      "found": true
+     }
+    ]
+   },
+   "guided": {
+    "found": 30,
+    "medianRuns": 747.5,
+    "runsPerViolation": 1012.8,
+    "seconds": 129.49,
+    "trials": [
+     {
+      "seed": 1,
+      "runs": 792,
+      "found": true
+     },
+     {
+      "seed": 1000001,
+      "runs": 101,
+      "found": true
+     },
+     {
+      "seed": 2000001,
+      "runs": 687,
+      "found": true
+     },
+     {
+      "seed": 3000001,
+      "runs": 230,
+      "found": true
+     },
+     {
+      "seed": 4000001,
+      "runs": 703,
+      "found": true
+     },
+     {
+      "seed": 5000001,
+      "runs": 891,
+      "found": true
+     },
+     {
+      "seed": 6000001,
+      "runs": 167,
+      "found": true
+     },
+     {
+      "seed": 7000001,
+      "runs": 468,
+      "found": true
+     },
+     {
+      "seed": 8000001,
+      "runs": 620,
+      "found": true,
+      "other": "invariant at most one leader per term"
+     },
+     {
+      "seed": 9000001,
+      "runs": 352,
+      "found": true
+     },
+     {
+      "seed": 10000001,
+      "runs": 614,
+      "found": true
+     },
+     {
+      "seed": 11000001,
+      "runs": 2037,
+      "found": true
+     },
+     {
+      "seed": 12000001,
+      "runs": 276,
+      "found": true
+     },
+     {
+      "seed": 13000001,
+      "runs": 1122,
+      "found": true,
+      "other": "invariant at most one leader per term"
+     },
+     {
+      "seed": 14000001,
+      "runs": 930,
+      "found": true
+     },
+     {
+      "seed": 15000001,
+      "runs": 1164,
+      "found": true
+     },
+     {
+      "seed": 16000001,
+      "runs": 1682,
+      "found": true,
+      "other": "invariant at most one leader per term"
+     },
+     {
+      "seed": 17000001,
+      "runs": 2344,
+      "found": true
+     },
+     {
+      "seed": 18000001,
+      "runs": 282,
+      "found": true
+     },
+     {
+      "seed": 19000001,
+      "runs": 2195,
+      "found": true
+     },
+     {
+      "seed": 20000001,
+      "runs": 3082,
+      "found": true
+     },
+     {
+      "seed": 21000001,
+      "runs": 1800,
+      "found": true
+     },
+     {
+      "seed": 22000001,
+      "runs": 3148,
+      "found": true
+     },
+     {
+      "seed": 23000001,
+      "runs": 457,
+      "found": true,
+      "other": "invariant at most one leader per term"
+     },
+     {
+      "seed": 24000001,
+      "runs": 1352,
+      "found": true
+     },
+     {
+      "seed": 25000001,
+      "runs": 894,
+      "found": true
+     },
+     {
+      "seed": 26000001,
+      "runs": 54,
+      "found": true
+     },
+     {
+      "seed": 27000001,
+      "runs": 149,
+      "found": true
+     },
+     {
+      "seed": 28000001,
+      "runs": 1593,
+      "found": true
+     },
+     {
+      "seed": 29000001,
+      "runs": 198,
+      "found": true
+     }
+    ]
+   }
   }
+ }
 }

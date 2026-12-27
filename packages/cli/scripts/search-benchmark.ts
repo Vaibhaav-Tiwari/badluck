@@ -1,5 +1,5 @@
 // Compares guided with pure random search on every exhibit of the museum:
-//   node packages/cli/scripts/search-benchmark.ts [--trials 30] [--max-runs 2000] [--out file]
+//   node packages/cli/scripts/search-benchmark.ts [--trials 30] [--max-runs 10000] [--out file]
 // Each trial is one search from its own seed until the exhibit's violation or the limit. Results,
 // including every single trial, are written as JSON. Counts of runs are the same on every machine;
 // seconds are not.
@@ -12,7 +12,7 @@ import { type AnyScenario, type Progress, search } from "badluck";
 const { values } = parseArgs({
   options: {
     trials: { type: "string", default: "30" },
-    "max-runs": { type: "string", default: "2000" },
+    "max-runs": { type: "string", default: "10000" },
     out: {
       type: "string",
       default: fileURLToPath(new URL("../benchmarks/search.json", import.meta.url)),

@@ -17,11 +17,9 @@ const now = performance.now.bind(performance);
 /** Runs a module as a script of its own. That keeps `eval` forbidden and line numbers right. */
 function evaluate(code: string, path: string) {
   const slot = self as unknown as Record<string, unknown>;
-  const url = URL.createObjectURL(
-    new Blob([
-      `self.__module=function(exports,require){"use strict";${code}\n}\n//# sourceURL=${path}`,
-    ]),
-  );
+  const script = `self.__module=function(exports,require){"use strict";${code}\n}\n//# sourceURL=${path}`;
+  // Firefox and Safari refuse scripts without a type.
+  const url = URL.createObjectURL(new Blob([script], { type: "text/javascript" }));
   try {
     importScripts.call(self, url);
     return slot.__module as (exports: object, require: (from: string) => unknown) => void;

@@ -57,7 +57,8 @@ g.finished = Promise.all([
   ]))), "message", "error")),
   attempt("local storage", () => g.localStorage.getItem("secret")),
   attempt("indexed db", () => settle(indexedDB.open("x"), "success", "error")),
-  attempt("caches", () => caches.keys()),
+  // Safari has an empty one here. What counts is that the site's is out of reach.
+  attempt("caches", () => caches.keys().then((k) => { if (!k.length) throw new Error("none"); return k; })),
   attempt("cookies", () => g.cookieStore.getAll().then((c: any) => { if (!c.length) throw new Error("none"); return c; })),
   attempt("document", () => g.document.title),
   attempt("parent", () => g.parent.document.title),
@@ -78,11 +79,14 @@ async function reportOf(page: Page): Promise<Record<string, string>> {
 /** Leaves something worth stealing, then opens a link the way a stranger would. */
 async function openWithSecrets(page: Page, link: string): Promise<void> {
   await page.goto("./fonts-licence.txt");
-  await page.evaluate(() => {
+  const planted = await page.evaluate(async () => {
     // biome-ignore lint/suspicious/noDocumentCookie: exactly what an attacker would be after
     document.cookie = "secret=1";
     localStorage.setItem("secret", "42");
+    await caches.open("secret");
+    return caches.keys();
   });
+  expect(planted).toEqual(["secret"]);
   await page.goto(link);
   await page.evaluate(() => {
     const channel = new BroadcastChannel("page");

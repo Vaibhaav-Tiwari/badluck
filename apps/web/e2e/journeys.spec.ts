@@ -2,7 +2,15 @@ import { exhibits } from "@badluck/museum";
 import { expect, test } from "@playwright/test";
 import { type Plan, run, type Trace } from "badluck";
 import { allFaults, quorum } from "../test/fixtures/quorum.ts";
-import { debuggerOf, dropFile, openExhibit, wal, walSource, watchForErrors } from "./helpers.ts";
+import {
+  clipboardOf,
+  debuggerOf,
+  dropFile,
+  openExhibit,
+  wal,
+  walSource,
+  watchForErrors,
+} from "./helpers.ts";
 
 test("home shows a real failure at once, from any directory, without outside help", async ({
   page,
@@ -182,20 +190,17 @@ for (const part of ["**/sandbox.html", "**/harness*"]) {
 }
 
 test("edited code is what runs, and a link carries it", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const clipboard = await clipboardOf(context);
   await page.goto(`./#/playground/${wal.slug}`);
   const editor = page.getByRole("textbox", { name: "Code of broken.ts" });
-  await editor.click();
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.evaluate((text) => navigator.clipboard.writeText(text), walSource("fixed.ts"));
-  await page.keyboard.press("ControlOrMeta+v");
+  await editor.fill(walSource("fixed.ts"));
   await expect(page.getByRole("tab", { name: "broken.ts (edited)" })).toBeVisible();
   await page.getByRole("button", { name: "Run the known plan" }).click();
   await expect(page.getByRole("heading", { name: "Nothing went wrong" })).toBeVisible();
 
   await page.getByRole("button", { name: "Copy a link to this code" }).click();
   const link = await page.getByRole("textbox", { name: "Link to this run" }).inputValue();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  if (clipboard) expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
   const visitor = await context.newPage();
   await visitor.goto(link);
   await expect(visitor.getByRole("note")).toContainText("It has not run");
@@ -205,7 +210,7 @@ test("edited code is what runs, and a link carries it", async ({ page, context }
 });
 
 test("a shared plan for the museum's own code opens and runs", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await clipboardOf(context);
   await openExhibit(page);
   await page.getByRole("button", { name: /^Undo it: db: power fails/ }).click();
   const hash = await page.locator('.debugger[data-side="branch"]').getAttribute("data-hash");
