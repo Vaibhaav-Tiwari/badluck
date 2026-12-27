@@ -1,0 +1,272 @@
+import { type Json, makePlan, type Plan, run, type Trace } from "badluck";
+import * as fc from "fast-check";
+import { beforeAll, describe, expect, test } from "vitest";
+import { describeEvent, describeFault, describeKey, formatTime } from "../src/model/describe.ts";
+import { firstDivergence } from "../src/model/divergence.ts";
+import { addFault, applyEdits, hasHealed, justAfter } from "../src/model/edits.ts";
+import { type DiffRow, diffJson } from "../src/model/json-diff.ts";
+import { BadInput, LIMITS, parseCase, parseJson, parseTrace } from "../src/model/parse.ts";
+import { decodeShare, encodeShare, LINK_LIMITS, type Shared } from "../src/model/share.ts";
+import { allFaults, quorum } from "./fixtures/quorum.ts";
+
+let trace: Trace;
+beforeAll(async () => {
+  trace = await run(quorum, allFaults);
+});
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+// Through JSON, because that is where states come from: no -0 and no undefined.
+const json = () => fc.jsonValue({ maxDepth: 4 }).map((value) => copy(value) as Json);
+
+describe("state diff", () => {
+  /** Reads a value back from the rows, seen from one side. */
+  function read(rows: DiffRow[], side: "before" | "after"): Json | undefined {
+    let i = 0;
+    const visible = rows.filter((row) => row.change !== (side === "after" ? "removed" : "added"));
+    const next = (): Json => {
+      const row = visible[i++]!;
+      if (row.bracket === "[") {
+        const list: Json[] = [];
+        while (visible[i]!.bracket !== "]") list.push(next());
+        i++;
+        return list;
+      }
+      if (row.bracket === "{") {
+        const entries: [string, Json][] = [];
+        while (visible[i]!.bracket !== "}") entries.push([String(visible[i]!.key), next()]);
+        i++;
+        return Object.fromEntries(entries);
+      }
+      return side === "before" && row.change === "changed" ? row.was : row.value;
+    };
+    return visible.length === 0 ? undefined : next();
+  }
+
+  test("shows exactly the new value, and exactly the old one", () => {
+    fc.assert(
+      fc.property(json(), json(), (before, after) => {
+        const rows = diffJson(before, after);
+        expect(read(rows, "after")).toEqual(after);
+        expect(read(rows, "before")).toEqual(before);
+      }),
+      { numRuns: 1000 },
+    );
+  });
+
+  test("marks nothing when nothing changed", () => {
+    fc.assert(
+      fc.property(json(), (value) => {
+        expect(diffJson(value, copy(value)).every((row) => row.change === "same")).toBe(true);
+      }),
+    );
+  });
+
+  test("appending to a list marks one line", () => {
+    const rows = diffJson({ entries: ["a", "b"] }, { entries: ["a", "b", "c"] });
+    expect(rows.filter((r) => r.change !== "same")).toMatchObject([
+      { change: "added", value: "c" },
+    ]);
+  });
+
+  test("removing the first of a list marks one line", () => {
+    const rows = diffJson(["a", "b", "c"], ["b", "c"]);
+    expect(rows.filter((r) => r.change !== "same")).toMatchObject([
+      { change: "removed", value: "a" },
+    ]);
+  });
+});
+
+describe("divergence", () => {
+  test("a trace does not part from itself", () => {
+    expect(firstDivergence(trace, copy(trace))).toBe(null);
+  });
+
+  test("everything before is equal and the event itself is not", async () => {
+    const send = trace.events.find((e) => e.kind === "send" && e.key === "n1>n2#copy#4")!;
+    const edit = addFault(trace.plan, { kind: "drop", message: "n1>n2#copy#4" });
+    const other = await run(quorum, applyEdits(trace.plan, [edit]));
+    const at = firstDivergence(trace, other)!;
+    expect(at).toBe(send.id);
+    expect(other.events.slice(0, at)).toEqual(trace.events.slice(0, at));
+    expect(other.events[at]).not.toEqual(trace.events[at]);
+  });
+});
+
+describe("plan edits", () => {
+  test("adding then removing gives back the plan", () => {
+    const add = addFault(allFaults, { kind: "drop", message: "a>b#c#0" });
+    if (add.kind !== "add-fault") throw new Error("wrong kind");
+    const plan = applyEdits(allFaults, [add, { kind: "remove-fault", id: add.fault.id }]);
+    expect(plan).toEqual(allFaults);
+  });
+
+  test("a second what-if gets an id of its own", () => {
+    const first = addFault(allFaults, { kind: "drop", message: "a>b#c#0" });
+    const plan = applyEdits(allFaults, [first]);
+    const ids = applyEdits(plan, [addFault(plan, { kind: "drop", message: "a>b#c#1" })]).faults;
+    expect(new Set(ids.map((f) => f.id)).size).toBe(ids.length);
+  });
+
+  test("a crash after an event leaves everything up to that event alone", async () => {
+    const event = trace.events.find((e) => e.node === "n5" && e.kind === "deliver")!;
+    const fault = { kind: "crash", node: "n5", restartAfter: 5, disk: "keep" } as const;
+    const at = justAfter(trace, event.id);
+    const other = await run(
+      quorum,
+      applyEdits(trace.plan, [addFault(trace.plan, { ...fault, at })]),
+    );
+    expect(firstDivergence(trace, other)).toBeGreaterThan(event.id);
+    expect(other.events.some((e) => e.kind === "crash" && e.node === "n5")).toBe(true);
+  });
+
+  test("knows when the world has healed", () => {
+    const heal = trace.events.find((e) => e.kind === "heal")!;
+    expect(hasHealed(trace, heal.id - 1)).toBe(false);
+    expect(hasHealed(trace, heal.id)).toBe(true);
+  });
+});
+
+describe("words", () => {
+  test("every event of a busy trace has a description", () => {
+    for (const event of trace.events) {
+      const text = describeEvent(trace, event);
+      expect(text).not.toMatch(/undefined|null ms|NaN|\[object/);
+    }
+  });
+  test("faults and keys read as sentences", () => {
+    expect(allFaults.faults.map(describeFault)).toEqual([
+      "n2: power fails at 100 ms, back after 60 ms",
+      "n3: freezes at 150 ms for 80 ms",
+      "network splits into n1, n2 and n3, n4, n5 at 260 ms for 100 ms",
+      "n4: clock jumps by -40 ms at 300 ms",
+      "copy from n1 to n5 is lost",
+      "copy from n1 to n4 is 30 ms late",
+      "copy from n1 to n3 arrives twice, 12 ms apart",
+    ]);
+    expect(describeKey("alice/op3/1>db#a#b#11")).toBe("12th a#b from alice to db");
+    expect(describeKey("nonsense")).toBe("message nonsense");
+    expect(formatTime(5.1000000001)).toBe("5.1 ms");
+  });
+});
+
+describe("untrusted input", () => {
+  test("accepts what the engine writes", async () => {
+    expect(parseTrace(copy(trace))).toEqual(copy(trace));
+    for (let seed = 0; seed < 10; seed++) {
+      const random = copy(await run(quorum, makePlan(quorum, seed)));
+      expect(parseTrace(random)).toEqual(random);
+    }
+  });
+
+  test("reads a trace, a plan with a name, and both together", () => {
+    const { scenario, plan } = trace;
+    expect(parseCase(JSON.stringify(trace)).trace).toEqual(copy(trace));
+    expect(parseCase(JSON.stringify({ scenario, plan }))).toEqual({ scenario, plan, trace: null });
+    expect(parseCase(JSON.stringify({ scenario, trace })).plan).toEqual(plan);
+  });
+
+  test("whatever is changed in a trace, it is refused or still safe to index", async () => {
+    const { indexTrace } = await import("../src/model/trace-index.ts");
+    const small = copy({ ...trace, events: trace.events.slice(0, 60), violation: null });
+    fc.assert(
+      fc.property(
+        fc.nat(59),
+        fc.constantFrom(
+          "id",
+          "t",
+          "node",
+          "cause",
+          "prev",
+          "kind",
+          "key",
+          "to",
+          "latency",
+          "state",
+        ),
+        json(),
+        (at, field, value) => {
+          const events = small.events.map((e, i) => (i === at ? { ...e, [field]: value } : e));
+          let parsed: Trace;
+          try {
+            parsed = parseTrace({ ...small, events });
+          } catch (error) {
+            expect(error).toBeInstanceOf(BadInput);
+            return;
+          }
+          const index = indexTrace(parsed);
+          for (const event of parsed.events) describeEvent(parsed, event);
+          for (const lane of index.lanes) index.nodeAt(lane.id, 59);
+        },
+      ),
+      { numRuns: 2000 },
+    );
+  });
+
+  test("refuses nonsense with a reason", () => {
+    expect(() => parseJson("{")).toThrow("not JSON");
+    expect(() => parseJson(`${"[".repeat(2000)}${"]".repeat(2000)}`)).toThrow("nested too deeply");
+    expect(() => parseJson(`"${"x".repeat(50)}"`, 20)).toThrow("too large");
+    expect(() => parseCase("[]")).toThrow("not a badluck case");
+    expect(() => parseTrace({ ...trace, events: [] })).toThrow("no events");
+    const loop = copy(trace.events);
+    Object.assign(loop[3]!, { cause: 3 });
+    expect(() => parseTrace({ ...trace, events: loop })).toThrow("event 3 is malformed");
+    expect(LIMITS.events).toBe(200_000);
+  });
+});
+
+describe("share links", () => {
+  const plan: Plan = allFaults;
+  const shared: Shared = {
+    exhibit: "wal-ack-before-fsync",
+    variant: "broken",
+    plan,
+    files: { "broken.ts": "export const ledger = () => {}; // ünïcödé ✓" },
+  };
+
+  test("come back as they were, and fit a fragment", async () => {
+    const text = await encodeShare(shared);
+    expect(text).toMatch(/^[\w-]+$/);
+    expect(await decodeShare(text)).toEqual(shared);
+  });
+
+  test("any code survives the trip", async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.string({ unit: "grapheme", maxLength: 3000 }), async (code) => {
+        const files = { "fixed.ts": code };
+        const back = await decodeShare(await encodeShare({ ...shared, files }));
+        expect(back.files).toEqual(files);
+      }),
+      { numRuns: 100 },
+    );
+  });
+
+  async function pack(text: string): Promise<string> {
+    const stream = new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    return Buffer.from(await new Response(stream).arrayBuffer()).toString("base64url");
+  }
+
+  test("a small link that unpacks to something huge is refused", async () => {
+    const bomb = await pack(" ".repeat(150_000_000));
+    expect(bomb.length).toBeLessThan(LINK_LIMITS.encoded);
+    await expect(decodeShare(bomb)).rejects.toThrow("unpacks to more");
+  });
+
+  test("damaged and foreign links are refused with a reason", async () => {
+    const good = await encodeShare(shared);
+    for (const bad of [
+      good.slice(0, good.length / 2),
+      "!!!",
+      "",
+      "AAAA",
+      await pack("{}"),
+      await pack("null"),
+      await pack(JSON.stringify({ v: 1, ...shared, exhibit: "../../x" })),
+      await pack(JSON.stringify({ v: 1, ...shared, files: { "../x.ts": "" } })),
+      await pack(JSON.stringify({ v: 1, ...shared, files: { "a.ts": 5 } })),
+      await pack(JSON.stringify({ v: 1, ...shared, plan: { version: 1 } })),
+    ]) {
+      await expect(decodeShare(bad)).rejects.toBeInstanceOf(BadInput);
+    }
+    await expect(decodeShare("A".repeat(LINK_LIMITS.encoded + 1))).rejects.toThrow("too long");
+  });
+});

@@ -11,9 +11,24 @@
   },
   "dependencies": {
     "@badluck/museum": "workspace:*",
-    "badluck": "workspace:*"
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/merge": "^6.13.0",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
+    "@lezer/highlight": "^1.2.5",
+    "badluck": "workspace:*",
+    "preact": "^11.3.0",
+    "sucrase": "^3.35.1"
   },
   "devDependencies": {
+    "@antithesishq/bombadil": "0.7.10",
+    "@axe-core/playwright": "^4.14.1",
+    "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource-variable/besley": "^6.0.0",
+    "@fontsource-variable/spline-sans-mono": "^6.0.0",
+    "@playwright/test": "1.66.0",
     "vite": "catalog:"
   }
 }
