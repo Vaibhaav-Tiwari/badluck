@@ -3,7 +3,10 @@ import { canonicalJson, freezeJson, type Json } from "./json.ts";
 import type { HistoryEntry, Linearization, SequentialModel } from "./types.ts";
 
 export interface LinearizabilityOptions {
-  /** Most calls of `model.step` in one search for an order, of which there is one per key. */
+  /**
+   * Most calls of `model.step` in one search for an order, of which there is one per key.
+   * Default 50,000, which takes a fraction of a second.
+   */
   budget?: number;
 }
 
@@ -30,7 +33,7 @@ export function checkLinearizability<State, In, Out>(
   history: readonly HistoryEntry[],
   options: LinearizabilityOptions = {},
 ): LinearizabilityResult {
-  const { budget = 100_000 } = options;
+  const { budget = 50_000 } = options;
   const object = new CheckedModel(model as unknown as SequentialModel<Json, Json, Json>);
   const parts = object.partition(history);
 
