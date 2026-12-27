@@ -242,7 +242,9 @@ export function PlanView({
           ))}
         </ul>
       )}
-      <h4>{ops.length === 1 ? "The one request" : `The ${ops.length} requests`}</h4>
+      {ops.length > 0 && (
+        <h4>{ops.length === 1 ? "The one request" : `The ${ops.length} requests`}</h4>
+      )}
       <ul>
         {ops.slice(0, MOST_OPS).map((op) => (
           <li key={op.id}>

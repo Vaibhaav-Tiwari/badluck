@@ -512,6 +512,20 @@ footer p {
   margin-top: 14px;
   font: 400 1.0625rem / 1.65 var(--serif);
 }
+.story :is(ol, ul):not(.sources) {
+  margin: 14px 0 0;
+  padding-left: 1.4em;
+  font: 400 1.0625rem / 1.6 var(--serif);
+}
+.story ol {
+  list-style: decimal;
+}
+.story ul:not(.sources) {
+  list-style: disc;
+}
+.story :is(ol, ul):not(.sources) li + li {
+  margin-top: 8px;
+}
 .story h2:not(:first-child) {
   margin-top: 40px;
 }
@@ -722,6 +736,9 @@ h3 .figure,
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
 }
 .story-steps {
+  position: relative;
+  max-height: 40rem;
+  overflow-y: auto;
   margin-top: 8px;
 }
 .story-steps li + li {
@@ -729,13 +746,17 @@ h3 .figure,
 }
 .story-steps button {
   display: grid;
-  grid-template-columns: 5em minmax(0, 1fr);
+  grid-template-columns: 5.6em minmax(0, 1fr);
+  gap: 0 6px;
   width: 100%;
   padding: 4px 8px 4px 6px;
   border: 0;
   border-left: 3px solid var(--rule);
   text-align: left;
   overflow-wrap: anywhere;
+}
+.story-steps .figure {
+  white-space: nowrap;
 }
 .story-steps [data-causal="false"] button {
   border-left-style: dotted;
@@ -989,6 +1010,9 @@ label > :is(select, input[type="number"]),
 .pick {
   display: block;
   margin-block: 14px 18px;
+}
+.bench .cm-scroller {
+  max-height: max(24rem, 70vh);
 }
 .bench {
   display: grid;

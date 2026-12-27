@@ -1,4 +1,5 @@
 import { transform } from "sucrase";
+import { resolvePath } from "../model/program.ts";
 
 /** The code could not be understood. */
 export class CodeError extends Error {
@@ -36,7 +37,7 @@ export function loadModules(
           `${path} imports "${from}". Only "badluck" and nearby files exist here.`,
         );
       }
-      return load(resolve(path, from));
+      return load(resolvePath(path, from));
     });
     return exports;
   };
@@ -55,13 +56,4 @@ export function transpile(source: string, path: string): string {
     const message = (error as Error).message.replace(/^Error transforming [^:]*: /, "");
     throw new CodeError(`${path}: ${message}`);
   }
-}
-
-function resolve(from: string, to: string): string {
-  const parts = from.split("/").slice(0, -1);
-  for (const part of to.split("/")) {
-    if (part === "..") parts.pop();
-    else if (part !== ".") parts.push(part);
-  }
-  return parts.join("/");
 }

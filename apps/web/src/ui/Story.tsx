@@ -1,5 +1,5 @@
 import { explain, type Trace } from "badluck";
-import { useMemo } from "preact/hooks";
+import { useLayoutEffect, useMemo, useRef } from "preact/hooks";
 import { formatTime } from "../model/describe.ts";
 
 /** How a failure came about, in the engine's own words. Each step leads to its event. */
@@ -12,6 +12,7 @@ export function Story({
   cursor: number;
   onGoto: (event: number) => void;
 }) {
+  const list = useRef<HTMLOListElement>(null);
   const story = useMemo(() => {
     try {
       return explain(trace);
@@ -19,13 +20,22 @@ export function Story({
       return null; // A trace from a file can be inconsistent in ways only this notices.
     }
   }, [trace]);
-  if (story === null) return null;
-  const { steps, omitted } = story;
+  const { steps, omitted } = story ?? { steps: [], omitted: 0 };
   // The violation comes last, and was seen when the run stopped.
   const eventOf = (i: number) =>
     i === steps.length - 1 ? trace.events.length - 1 : steps[i]!.event;
   let current = -1;
   for (let i = 0; i < steps.length; i++) if (eventOf(i) <= cursor) current = i;
+  // Long stories scroll. Follow the cursor, but only within the list.
+  useLayoutEffect(() => {
+    const box = list.current;
+    const step = box?.children[Math.max(0, current)] as HTMLElement | undefined;
+    if (box == null || step === undefined) return;
+    const [top, bottom] = [step.offsetTop, step.offsetTop + step.offsetHeight];
+    if (top < box.scrollTop) box.scrollTop = top;
+    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight;
+  }, [current, story]);
+  if (story === null) return null;
   return (
     <section class="story-of" aria-label="How it came about">
       <h3>How it came about</h3>
@@ -34,7 +44,7 @@ export function Story({
           The {steps.length} steps that matter most. {omitted} more are left out.
         </p>
       )}
-      <ol class="story-steps">
+      <ol class="story-steps" ref={list}>
         {steps.map((step, i) => (
           <li
             key={`${step.event} ${step.text}`}

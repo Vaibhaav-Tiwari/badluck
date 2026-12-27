@@ -6,6 +6,7 @@ import { museumSources } from "../engine/museum.ts";
 import type { Job, Tally, Target } from "../engine/protocol.ts";
 import { crossOff, type Item } from "../model/crossing.ts";
 import type { Edit } from "../model/edits.ts";
+import { nameOf, pathOf, programOf } from "../model/program.ts";
 import type { Shared } from "../model/share.ts";
 import { Debugger } from "./Debugger.tsx";
 import { Editor } from "./Editor.tsx";
@@ -32,7 +33,7 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
   const [museum, setMuseum] = useState<Record<string, string> | null>(null);
   const [edited, setEdited] = useState<Record<string, string>>(shared?.files ?? {});
   const [variant, setVariant] = useState<Variant>(shared?.variant ?? "broken");
-  const [tab, setTab] = useState(`${shared?.variant ?? "broken"}.ts`);
+  const [picked, setTab] = useState<string | null>(null);
   /** Counts how often a file was put back, which the editor cannot know by itself. */
   const [restored, setRestored] = useState(0);
   const [compare, setCompare] = useState(false);
@@ -53,18 +54,12 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
     };
   }, []);
 
-  const directory = `exhibits/${slug}/`;
-  const names = useMemo(() => {
-    const own = Object.keys(museum ?? {}).filter((path) => path.startsWith(directory));
-    const order = ["broken.ts", "fixed.ts", "scenario.ts"];
-    const files = own.map((path) => path.slice(directory.length));
-    // The rest is about the exhibit, not about the program.
-    return [
-      ...order.filter((n) => files.includes(n)),
-      ...files.filter((n) => !order.includes(n) && n !== "index.ts" && n !== "plan.ts").sort(),
-    ];
-  }, [museum, directory]);
-  const original = (name: string) => museum?.[directory + name] ?? "";
+  const program = useMemo(() => (museum === null ? null : programOf(museum, slug)), [museum, slug]);
+  const names = program?.files.map((path) => nameOf(slug, path)) ?? [];
+  const nameOfVariant = (which: Variant) =>
+    program === null ? `${which}.ts` : nameOf(slug, program[which]);
+  const tab = picked ?? nameOfVariant(variant);
+  const original = (name: string) => museum?.[pathOf(slug, name)] ?? "";
   const textOf = (name: string) => edited[name] ?? original(name);
   const changes = Object.fromEntries(
     Object.entries(edited).filter(([name, text]) => museum === null || text !== original(name)),
@@ -74,7 +69,7 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
   const target = (): Target => {
     if (changed.length === 0) return { exhibit: slug, variant, sources: null };
     const sources = { ...museum };
-    for (const name of changed) sources[directory + name] = changes[name]!;
+    for (const name of changed) sources[pathOf(slug, name)] = changes[name]!;
     return { exhibit: slug, variant, sources };
   };
 
@@ -181,7 +176,8 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
     [shown],
   );
   const onShow = useCallback((trace: Trace) => setPlan(trace.plan), []);
-  const other = tab === "broken.ts" ? "fixed.ts" : tab === "fixed.ts" ? "broken.ts" : null;
+  const [broken, fixed] = [nameOfVariant("broken"), nameOfVariant("fixed")];
+  const other = tab === broken ? fixed : tab === fixed ? broken : null;
 
   return (
     <article class="playground">
@@ -222,8 +218,8 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
                 tabIndex={tab === name ? 0 : -1}
                 onClick={() => {
                   setTab(name);
-                  if (name === "broken.ts") setVariant("broken");
-                  if (name === "fixed.ts") setVariant("fixed");
+                  if (name === broken) setVariant("broken");
+                  if (name === fixed) setVariant("fixed");
                 }}
                 onKeyDown={(e) => {
                   const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -277,7 +273,7 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
         </section>
 
         <section class="controls" aria-label="Run">
-          <h2>Look for trouble in {variant}.ts</h2>
+          <h2>Look for trouble in {nameOfVariant(variant)}</h2>
           <div class="edits">
             {busy ? (
               <button type="button" class="primary" onClick={stop}>

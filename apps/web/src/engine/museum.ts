@@ -32,5 +32,7 @@ export async function museumSources(): Promise<Record<string, string>> {
     // The list of all exhibits is not part of any of them.
     .filter(([path]) => path !== "index.ts" && path !== "exhibit.ts");
   const texts = await Promise.all(entries.map(([, load]) => load()));
-  return Object.fromEntries(entries.map(([path], i) => [path, texts[i]!]));
+  // Some files are written by a script and say not to edit them. Here, that is the point.
+  const clean = (text: string) => text.replace(/^\/\/ Generated .*\n/, "");
+  return Object.fromEntries(entries.map(([path], i) => [path, clean(texts[i]!)]));
 }

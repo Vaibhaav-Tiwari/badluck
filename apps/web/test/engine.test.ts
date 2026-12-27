@@ -9,16 +9,12 @@ import { scenario } from "../src/sample.ts";
 
 const museum = new URL("../../../packages/museum/src/", import.meta.url);
 
-/** Every source of an exhibit, by path, as the page hands them to the sandbox. */
-function sourcesOf(slug: string): Record<string, string> {
-  const directory = `exhibits/${slug}/`;
-  return Object.fromEntries(
-    readdirSync(new URL(directory, museum)).map((name) => [
-      directory + name,
-      readFileSync(new URL(directory + name, museum), "utf8"),
-    ]),
-  );
-}
+/** Sources by path, as the page hands them to the sandbox: exhibits may share some. */
+const sources = Object.fromEntries(
+  readdirSync(museum, { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".ts") && path !== "index.ts" && path !== "exhibit.ts")
+    .map((path) => [path, readFileSync(new URL(path, museum), "utf8")]),
+);
 
 const evaluate = (code: string) =>
   new Function("exports", "require", code) as (e: object, r: (from: string) => unknown) => void;
@@ -55,7 +51,7 @@ describe.each(exhibits)("$slug", ({ slug, broken, fixed, plan }) => {
       ["broken", broken],
       ["fixed", fixed],
     ] as const) {
-      const target = { exhibit: slug, variant, sources: sourcesOf(slug) };
+      const target = { exhibit: slug, variant, sources };
       const trace = await traceOf({ kind: "run", target, plan });
       expect(trace.hash).toBe((await run(scenario, plan)).hash);
     }
@@ -66,14 +62,14 @@ describe("edited code", () => {
   const slug = "wal-ack-before-fsync";
   const { plan } = exhibits.find((e) => e.slug === slug)!;
   const job = (edit: (code: string) => string, name = "broken.ts"): Job => {
-    const sources = sourcesOf(slug);
+    const files = { ...sources };
     const path = `exhibits/${slug}/${name}`;
-    const changed = edit(sources[path]!);
-    expect(changed).not.toBe(sources[path]);
-    sources[path] = changed;
+    const changed = edit(files[path]!);
+    expect(changed).not.toBe(files[path]);
+    files[path] = changed;
     return {
       kind: "run",
-      target: { exhibit: slug, variant: "broken", sources },
+      target: { exhibit: slug, variant: "broken", sources: files },
       plan: plan as Plan,
     };
   };

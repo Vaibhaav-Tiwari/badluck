@@ -71,11 +71,18 @@ export const listAndDiagramAgree = always(() => {
   return v.selected.length === 1 && v.selected[0]!.endsWith(v.sentence.replace(/^World /, ""));
 });
 
+/** Which values share a line is the page's choice. */
+const leaves = (value: unknown): string[] =>
+  typeof value === "object" && value !== null && Object.keys(value).length > 0
+    ? Object.values(value).flatMap(leaves)
+    : [JSON.stringify(value)];
+
 export const inspectorShowsWhatReplayGives = always(() => {
   const v = view.current;
   if (v === null || v.hash !== hash) return true;
   const e = expected[v.cursor]!;
-  const shown = [v.status, v.values, v.durable, v.buffered];
+  const values = v.values.flatMap((text) => leaves(JSON.parse(text)));
+  const shown = [v.status, values, v.durable, v.buffered];
   return JSON.stringify(shown) === JSON.stringify([e.status, e.values, e.durable, e.buffered]);
 });
 

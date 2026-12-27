@@ -1,10 +1,11 @@
-import { type Exhibit, exhibits } from "@badluck/museum";
+import { exhibits } from "@badluck/museum";
 import type { Plan, Trace } from "badluck";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { museumSources, runMuseum } from "../engine/museum.ts";
 import type { Target } from "../engine/protocol.ts";
 import type { Edit } from "../model/edits.ts";
 import type { CaseFile } from "../model/parse.ts";
+import { programOf, type Told } from "../model/program.ts";
 import SAMPLE from "../sample.ts?raw";
 import { Debugger } from "./Debugger.tsx";
 import { Editor } from "./Editor.tsx";
@@ -75,7 +76,7 @@ export function LiveRun({
 // ---------------------------------------------------------------------------------------------
 
 /** The first of these that the museum has opens the home page: several nodes, short, no surprises. */
-const OPENING: string[] = [];
+const OPENING = ["lock-without-fencing"];
 const opening =
   OPENING.flatMap((slug) => exhibits.find((e) => e.slug === slug) ?? [])[0] ?? exhibits[0]!;
 
@@ -127,8 +128,8 @@ function Museum() {
   );
 }
 
-function Entry({ exhibit }: { exhibit: Exhibit }) {
-  const { slug, title, summary, plan } = exhibit;
+function Entry({ exhibit }: { exhibit: Told }) {
+  const { slug, title, summary, plan, difficulty } = exhibit;
   const [result] = useMuseumRun(slug, "broken", plan);
   const trace = result !== null && "trace" in result ? result.trace : null;
   const nodes = Object.keys(exhibit.broken.nodes).length;
@@ -141,6 +142,7 @@ function Entry({ exhibit }: { exhibit: Exhibit }) {
         <p>{summary}</p>
         <p class="note">
           {count(nodes, "node")}, {count(plan.faults.length, "misfortune")}
+          {difficulty !== undefined && `, ${difficulty} to follow`}
         </p>
       </div>
       <Thumbnail trace={trace} />
@@ -189,10 +191,10 @@ function OwnCode() {
 
 // ---------------------------------------------------------------------------------------------
 
-export function ExhibitPage({ exhibit }: { exhibit: Exhibit }) {
+export function ExhibitPage({ exhibit }: { exhibit: Told }) {
   const [variant, setVariant] = useState<Target["variant"]>("broken");
   const [plan, setPlan] = useState(exhibit.plan);
-  const { slug } = exhibit;
+  const { slug, lookAt = [], simplifications = [], odds } = exhibit;
   const onShow = useCallback((trace: Trace) => setPlan(trace.plan), []);
   return (
     <article class="exhibit">
@@ -218,10 +220,36 @@ export function ExhibitPage({ exhibit }: { exhibit: Exhibit }) {
       <LiveRun key={slug} slug={slug} variant={variant} plan={exhibit.plan} onShow={onShow} />
       <ShareLink shared={{ exhibit: slug, variant, plan, files: {} }} />
       <div class="story">
+        {lookAt.length > 0 && (
+          <>
+            <h2>What to look for</h2>
+            <ol>
+              {lookAt.map((sentence) => (
+                <li key={sentence}>{sentence}</li>
+              ))}
+            </ol>
+          </>
+        )}
         <h2>What happened</h2>
         {exhibit.story.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
+        {odds !== undefined && (
+          <p>
+            Of {odds.runs.toLocaleString("en")} random plans, {odds.failures.toLocaleString("en")}{" "}
+            broke it this way.
+          </p>
+        )}
+        {simplifications.length > 0 && (
+          <>
+            <h2>What was left out</h2>
+            <ul>
+              {simplifications.map((sentence) => (
+                <li key={sentence}>{sentence}</li>
+              ))}
+            </ul>
+          </>
+        )}
         <h2>Sources</h2>
         <ul class="sources">
           {exhibit.sources.map((source) => (
@@ -246,8 +274,8 @@ function Fix({ slug }: { slug: string }) {
   useEffect(() => {
     let wanted = true;
     museumSources().then((all) => {
-      const broken = all[`exhibits/${slug}/broken.ts`];
-      const fixed = all[`exhibits/${slug}/fixed.ts`];
+      const program = programOf(all, slug);
+      const [broken, fixed] = [all[program.broken], all[program.fixed]];
       if (wanted && broken !== undefined && fixed !== undefined) setCode({ broken, fixed });
     });
     return () => {

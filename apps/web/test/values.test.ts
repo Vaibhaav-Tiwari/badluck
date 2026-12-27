@@ -60,6 +60,14 @@ describe("state diff", () => {
     );
   });
 
+  test("small values stay on one line, unless something changed inside", () => {
+    const [a, b] = [{ log: [{ term: 1 }, { term: 1 }] }, { log: [{ term: 1 }, { term: 2 }] }];
+    expect(diffJson(a, a)).toHaveLength(3);
+    expect(diffJson(a, b).filter((row) => row.change !== "same")).toMatchObject([
+      { key: "term", change: "changed", value: 2, was: 1 },
+    ]);
+  });
+
   test("appending to a list marks one line", () => {
     const rows = diffJson({ entries: ["a", "b"] }, { entries: ["a", "b", "c"] });
     expect(rows.filter((r) => r.change !== "same")).toMatchObject([

@@ -41,6 +41,13 @@ const theme = EditorView.theme({
     textDecoration: "line-through",
     color: "var(--soft)",
   },
+  ".cm-collapsedLines": {
+    background: "none",
+    color: "var(--soft)",
+    borderBlock: "1px solid var(--rule)",
+    padding: "4px 8px",
+    fontFamily: "var(--sans)",
+  },
   ".cm-changeGutter .cm-changedLineGutter": { background: "var(--ink)" },
   ".cm-changeGutter .cm-deletedLineGutter": { background: "var(--soft)" },
 });
@@ -64,6 +71,8 @@ export function createEditor(parent: HTMLElement, options: Options) {
           original: against,
           mergeControls: false,
           syntaxHighlightDeletions: false,
+          // Someone who only reads came for the difference.
+          ...(options.onChange === null && { collapseUnchanged: { margin: 6, minSize: 8 } }),
         });
   const { onChange } = options;
   const view = new EditorView({
@@ -81,7 +90,7 @@ export function createEditor(parent: HTMLElement, options: Options) {
         // Tab is left alone, so that the keyboard can get out again.
         keymap.of([...defaultKeymap, ...historyKeymap]),
         EditorView.lineWrapping,
-        EditorView.contentAttributes.of({ "aria-label": options.label }),
+        EditorView.contentAttributes.of({ "aria-label": options.label, tabindex: "0" }),
         theme,
         comparison.of(compared(options.against)),
         onChange === null
