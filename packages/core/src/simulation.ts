@@ -27,6 +27,7 @@ import type {
   Trace,
   TraceEvent,
   TracePayload,
+  TraceStats,
   Violation,
 } from "./types.ts";
 import { endOf } from "./validate.ts";
@@ -117,6 +118,7 @@ export class Simulation {
   };
   readonly #invariants: [string, Check][];
   readonly #stats = { steps: 0, sent: 0, delivered: 0, dropped: 0 };
+  #linearizability: TraceStats["linearizability"] = null;
 
   /** The event being handled: the cause of whatever user code does meanwhile. */
   #cause: number | null = null;
@@ -332,6 +334,7 @@ export class Simulation {
         ...this.#stats,
         time: ms(this.#now),
         unusedFaults: this.#plan.faults.map((f) => f.id).filter((id) => !used.has(id)),
+        linearizability: this.#linearizability,
       },
     };
   }
@@ -622,9 +625,13 @@ export class Simulation {
     this.#violation ??= this.#check("eventually", Object.entries(this.#scenario.eventually ?? {}));
     const { model } = this.#scenario;
     if (this.#violation === null && model !== undefined) {
-      const outcome = checkLinearizability(model as never, this.#history);
+      const outcome = checkLinearizability(model, this.#history);
+      if (this.#fatal !== null) throw this.#fatal;
+      this.#linearizability = outcome.result;
       if (outcome.result === "violation") {
-        this.#violation = this.#violated("linearizability", "linearizable", outcome.message);
+        const { key, stuck, prefix, message } = outcome;
+        this.#violation = this.#violated("linearizability", "linearizable", message);
+        this.#violation.linearization = { key, stuck, prefix };
       }
     }
     return "nothing"; // Nothing left to check: that just happened.

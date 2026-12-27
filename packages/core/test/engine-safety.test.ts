@@ -284,8 +284,4 @@ describe("bad input", () => {
     const bad = sim({ nodes: { "a>b": () => {} } });
     await expect(run(bad, plan())).rejects.toMatchObject({ code: "invalid-scenario" });
   });
-  test("a scenario with a model says that checking it is not implemented", async () => {
-    const model = { initial: () => 0, step: () => false as const };
-    await expect(run(sim({ model }), plan())).rejects.toMatchObject({ code: "not-implemented" });
-  });
 });

@@ -99,3 +99,14 @@ function copy(value: unknown, depth: number, freeze: boolean): Json {
   }
   return freeze ? Object.freeze(out) : out;
 }
+
+/** The same text for equal values, whatever order their properties were added in. */
+export function canonicalJson(value: Json): string {
+  if (typeof value !== "object" || value === null) return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join()}]`;
+  const object = value as { readonly [key: string]: Json };
+  const items = Object.keys(object)
+    .sort()
+    .map((key) => `${JSON.stringify(key)}:${canonicalJson(object[key]!)}`);
+  return `{${items.join()}}`;
+}

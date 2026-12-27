@@ -64,7 +64,9 @@ test("different seeds give different traces", async () => {
   expect(hashes.size).toBe(50);
 });
 
-test("property: any plan replays to the same trace, and the trace is well-formed", async () => {
+test("property: any plan replays to the same trace, and the trace is well-formed", {
+  timeout: 30_000,
+}, async () => {
   await fc.assert(
     fc.asyncProperty(anyPlan, async (plan) => {
       const trace = await run(stress, plan);

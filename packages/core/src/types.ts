@@ -325,6 +325,11 @@ export interface TraceStats {
   dropped: number;
   /** Faults that never had any effect: message never sent, node already down, run over... */
   unusedFaults: string[];
+  /**
+   * Verdict on the client history. `unknown` means that the checker gave up: that is not a pass.
+   * `null` if the scenario has no model, or the run stopped at another violation first.
+   */
+  linearizability: "ok" | "violation" | "unknown" | null;
 }
 
 export interface Violation {
@@ -337,6 +342,24 @@ export interface Violation {
   t: number;
   /** For exceptions, where it was thrown. For humans; not part of the hash. */
   stack?: string;
+  /** For linearizability violations, how far an explanation got. Not part of the hash. */
+  linearization?: Linearization;
+}
+
+/** Why a history is not linearizable. */
+export interface Linearization {
+  /** The key whose operations are at fault, if the model has keys. */
+  key: string | null;
+  /**
+   * The operation whose response made the history impossible. Up to the moment before it, some
+   * order of the operations still explained everything.
+   */
+  stuck: string;
+  /**
+   * Such an order: the longest linearizable prefix of the history, with the state after each
+   * operation. It may contain operations that had not finished. It is one example of possibly many.
+   */
+  prefix: { op: string; state: Json }[];
 }
 
 export type DropReason =
