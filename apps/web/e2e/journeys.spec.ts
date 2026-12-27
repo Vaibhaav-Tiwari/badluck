@@ -280,3 +280,41 @@ test("a damaged link says so", async ({ page }) => {
   await page.goto("./#/share/AAAA");
   await expect(page.getByRole("heading", { name: "This link does not work" })).toBeVisible();
 });
+
+test("the example is never cut off", async ({ page }) => {
+  await page.goto("./#/use");
+  for (const width of [1480, 1280, 1000, 375]) {
+    await page.setViewportSize({ width, height: 860 });
+    const hidden = await page
+      .locator(".own pre")
+      .evaluate((pre) => pre.scrollWidth - pre.clientWidth);
+    expect(hidden, `at ${width} pixels`).toBe(0);
+  }
+});
+
+test("the story tells values in words", async ({ page }) => {
+  await page.goto("./#/museum/lock-without-fencing");
+  const story = page.getByRole("region", { name: "How it came about" });
+  await expect(story).toContainText("storage received write (job: 1, items: [item1]) from worker1");
+  await expect(story).not.toContainText('{"');
+});
+
+test("the text beside the fix leaves no hole", async ({ page }) => {
+  for (const { slug } of exhibits) {
+    await page.goto(`./#/museum/${slug}`);
+    const columns = page.locator(".beside > .story");
+    await expect(columns).toHaveCount(2);
+    // The editor only measures lines that are near the screen.
+    await page.setViewportSize({ width: 1280, height: 6000 });
+    const ends = () =>
+      columns.evaluateAll((all) =>
+        all.map((c) => c.lastElementChild!.getBoundingClientRect().bottom),
+      );
+    await expect
+      .poll(async () => {
+        const [a, b] = await ends();
+        return Math.abs(a! - b!);
+      }, slug)
+      .toBeLessThan(300);
+  }
+});

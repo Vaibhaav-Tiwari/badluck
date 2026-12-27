@@ -119,7 +119,9 @@ export function describeEvent(trace: Trace, event: TraceEvent): string {
     case "heal":
       return "the world heals: no more bad luck from here on";
     case "invoke":
-      return `starts ${event.op}: ${brief(event.input)}`;
+      return event.input === null
+        ? `starts ${event.op}`
+        : `starts ${event.op} (${brief(event.input)})`;
     case "respond":
       return `finishes ${event.op}: ${brief(event.output)}`;
     case "give-up":
@@ -227,7 +229,7 @@ export function describeFault(fault: Fault): string {
 }
 
 export function describeOp(op: Op): string {
-  return `${op.client}: ${brief(op.input, 40)} at ${formatTime(op.at)}`;
+  return `${op.client}${op.input === null ? "" : ` (${brief(op.input, 40)})`} at ${formatTime(op.at)}`;
 }
 
 export function describeEdit(edit: Edit, trace: Trace): string {

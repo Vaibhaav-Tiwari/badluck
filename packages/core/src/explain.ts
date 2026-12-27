@@ -6,6 +6,8 @@ import type { Fault, Trace, TraceEvent, TraceEventKind, Violation } from "./type
 export interface ExplainOptions {
   /** Leave out the least important steps beyond this many. Default 25. */
   maxSteps?: number;
+  /** How to write messages, states and other values. Default: JSON of at most 80 characters. */
+  value?: (value: Json) => string;
 }
 
 /** Why a violation happened. */
@@ -62,7 +64,7 @@ export function explain(trace: Trace, options: ExplainOptions = {}): Explanation
   if (violation === null) {
     return { summary: "Nothing went wrong in this run.", steps: [], omitted: 0 };
   }
-  const steps = new Story(trace, violation).steps();
+  const steps = new Story(trace, violation, options.value ?? json).steps();
   const { maxSteps = 25 } = options;
   const ranked = [...steps].sort((a, b) => a.weight - b.weight || b.step.event - a.step.event);
   const important = ranked.filter(({ weight }) => weight < Weight.consequence).length;
@@ -77,6 +79,7 @@ export function explain(trace: Trace, options: ExplainOptions = {}): Explanation
 }
 
 class Story {
+  readonly #value: (value: Json) => string;
   readonly #trace: Trace;
   readonly #violation: Violation;
   readonly #faults: ReadonlyMap<string, Fault>;
@@ -87,7 +90,8 @@ class Story {
   /** Ids of sends whose message was handled or lost at least once. */
   readonly #settled = new Set<number>();
 
-  constructor(trace: Trace, violation: Violation) {
+  constructor(trace: Trace, violation: Violation, value: (value: Json) => string) {
+    this.#value = value;
     this.#trace = trace;
     this.#violation = violation;
     this.#faults = new Map(trace.plan.faults.map((fault) => [fault.id, fault]));
@@ -126,6 +130,21 @@ class Story {
     const order = (item: (typeof result)[number]) =>
       item.weight === Weight.violation ? Number.POSITIVE_INFINITY : item.step.event;
     return result.sort((a, b) => order(a) - order(b));
+  }
+
+  #message(sent: EventOf<"send">): string {
+    return `${this.#content(sent)} from ${laneOf(sent.from)} to ${laneOf(sent.to)}`;
+  }
+
+  /** The tag, and what else is in the message. */
+  #content({ tag, msg }: EventOf<"send">): string {
+    let rest: Json = msg;
+    if (typeof msg === "object" && msg !== null && !Array.isArray(msg)) {
+      const { type, ...others } = msg as { [key: string]: Json };
+      rest = type === tag ? others : msg;
+      if (Object.keys(rest as object).length === 0) return tag;
+    }
+    return `${tag}${aside("", this.#value(rest))}`;
   }
 
   #tell(event: TraceEvent): { text: string; weight: Weight; related?: number[] } | null {
@@ -167,7 +186,7 @@ class Story {
       case "drop": {
         const sent = this.#sent(event.cause!);
         return {
-          text: `${message(sent)} was lost${this.#whyLost(event, sent)}`,
+          text: `${this.#message(sent)} was lost${this.#whyLost(event, sent)}`,
           weight:
             event.reason === "fault" || event.reason === "loss" ? Weight.fault : Weight.consequence,
           related: event.id === sent.id ? [] : [sent.id],
@@ -176,7 +195,7 @@ class Story {
       case "duplicate": {
         const who = event.fault === null ? "by chance" : `by ${event.fault}`;
         return {
-          text: `${message(this.#sent(event.cause!))} was duplicated ${who}`,
+          text: `${this.#message(this.#sent(event.cause!))} was duplicated ${who}`,
           weight: Weight.fault,
           related: [event.cause!],
         };
@@ -188,7 +207,7 @@ class Story {
         const isThere = event.t + event.latency < this.#violation.t;
         const where = isThere ? `waits for ${laneOf(event.to)} to wake up` : "is still on its way";
         return {
-          text: `${message(event)} was ${held} and ${where}`,
+          text: `${this.#message(event)} was ${held} and ${where}`,
           weight: Weight.fault,
         };
       }
@@ -198,7 +217,7 @@ class Story {
         if (!inChain && held === null) return null;
         const took = `sent ${ms(event.t - sent.t)} earlier${held === null ? "" : ` and ${held}`}`;
         return {
-          text: `${node} received ${content(sent)} from ${laneOf(sent.from)}, ${took}`,
+          text: `${node} received ${this.#content(sent)} from ${laneOf(sent.from)}, ${took}`,
           weight: held === null ? Weight.chain : Weight.fault,
           related: [sent.id],
         };
@@ -218,23 +237,23 @@ class Story {
       }
       case "observe":
         if (!inChain && (event.cause === null || !this.#chain.has(event.cause))) return null;
-        return { text: `${node}'s state became ${json(event.state)}`, weight: Weight.chain };
+        return { text: `${node}'s state became ${this.#value(event.state)}`, weight: Weight.chain };
       case "log":
         if (event.cause === null || !this.#chain.has(event.cause)) return null;
         return {
-          text: `${node} logged "${event.text}"${event.data === null ? "" : ` ${json(event.data)}`}`,
+          text: `${node} logged "${event.text}"${event.data === null ? "" : ` ${this.#value(event.data)}`}`,
           weight: Weight.chain,
         };
       case "invoke":
         return {
-          text: `${node} started ${event.op}${event.input === null ? "" : `: ${json(event.input)}`}`,
+          text: `${node} started ${event.op}${event.input === null ? "" : aside(":", this.#value(event.input))}`,
           weight: inChain ? Weight.chain : ordinary,
         };
       case "respond": {
         // A plain null usually means "done", unless answers are what this is about.
         const silent = event.output === null && this.#violation.kind !== "linearizability";
         return {
-          text: `${node}'s ${event.op} finished${silent ? "" : ` and returned ${json(event.output)}`}`,
+          text: `${node}'s ${event.op} finished${silent ? "" : ` and returned ${this.#value(event.output)}`}`,
           weight: inChain ? Weight.chain : ordinary,
         };
       }
@@ -474,19 +493,9 @@ function ordinal(n: number): string {
   return `${n}${suffix} `;
 }
 
-function message(sent: EventOf<"send">): string {
-  return `${content(sent)} from ${laneOf(sent.from)} to ${laneOf(sent.to)}`;
-}
-
-/** The tag, and what else is in the message. */
-function content({ tag, msg }: EventOf<"send">): string {
-  let rest: Json = msg;
-  if (typeof msg === "object" && msg !== null && !Array.isArray(msg)) {
-    const { type, ...others } = msg as { [key: string]: Json };
-    rest = type === tag ? others : msg;
-    if (Object.keys(rest as object).length === 0) return tag;
-  }
-  return `${tag} ${json(rest)}`;
+/** JSON shows by itself where it begins and ends. Other ways to write a value need brackets. */
+function aside(mark: string, value: string): string {
+  return /^([{["\d-]|(null|true|false)$)/.test(value) ? `${mark} ${value}` : ` (${value})`;
 }
 
 function json(value: Json): string {

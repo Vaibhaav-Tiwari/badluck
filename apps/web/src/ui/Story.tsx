@@ -1,8 +1,8 @@
 import { explain, type Trace } from "badluck";
 import { useLayoutEffect, useMemo, useRef } from "preact/hooks";
-import { formatTime } from "../model/describe.ts";
+import { brief, formatTime } from "../model/describe.ts";
 
-/** How a failure came about, in the engine's own words. Each step leads to its event. */
+/** How a failure came about, in the engine's own words, but with readable values. Each step leads to its event. */
 export function Story({
   trace,
   cursor,
@@ -15,7 +15,7 @@ export function Story({
   const list = useRef<HTMLOListElement>(null);
   const story = useMemo(() => {
     try {
-      return explain(trace);
+      return explain(trace, { value: (value) => brief(value, 80) });
     } catch {
       return null; // A trace from a file can be inconsistent in ways only this notices.
     }

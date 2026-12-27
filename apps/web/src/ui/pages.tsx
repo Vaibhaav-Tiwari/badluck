@@ -176,9 +176,7 @@ function OwnCode() {
           <a href={`#/playground/${opening.slug}`}>Try it here first</a>, with nothing to install.
         </p>
       </div>
-      {/* biome-ignore lint/a11y/useSemanticElements: a field set is for forms */}
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrolls sideways on small screens */}
-      <pre tabIndex={0} role="group" aria-label="Example scenario">
+      <pre>
         <code>{SAMPLE.trim()}</code>
       </pre>
     </section>
@@ -192,6 +190,33 @@ export function ExhibitPage({ exhibit }: { exhibit: Exhibit }) {
   const [plan, setPlan] = useState(exhibit.plan);
   const { slug, lookAt, simplifications, odds } = exhibit;
   const onShow = useCallback((trace: Trace) => setPlan(trace.plan), []);
+  // These go under the shorter column, so that neither leaves a hole beside the other.
+  const longFix = linesAdded(exhibit) > 7;
+  const notes = (
+    <>
+      {simplifications.length > 0 && (
+        <>
+          <h2>What was left out</h2>
+          <ul>
+            {simplifications.map((sentence) => (
+              <li key={sentence}>{withCode(sentence)}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      <h2>Sources</h2>
+      <ul class="sources">
+        {exhibit.sources.map((source) => (
+          <li key={source.url}>
+            <a href={safeUrl(source.url)} rel="noreferrer">
+              {source.title}
+            </a>
+            <p>{withCode(source.note)}</p>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
   return (
     <article class="exhibit" data-room={exhibit.room}>
       <header class="stock">
@@ -239,36 +264,20 @@ export function ExhibitPage({ exhibit }: { exhibit: Exhibit }) {
               broke it this way.
             </p>
           )}
+          {longFix && notes}
         </div>
-        <Fix exhibit={exhibit} />
-      </div>
-      <div class="beside even">
-        {simplifications.length > 0 && (
-          <div class="story">
-            <h2>What was left out</h2>
-            <ul>
-              {simplifications.map((sentence) => (
-                <li key={sentence}>{withCode(sentence)}</li>
-              ))}
-            </ul>
-          </div>
-        )}
         <div class="story">
-          <h2>Sources</h2>
-          <ul class="sources">
-            {exhibit.sources.map((source) => (
-              <li key={source.url}>
-                <a href={safeUrl(source.url)} rel="noreferrer">
-                  {source.title}
-                </a>
-                <p>{withCode(source.note)}</p>
-              </li>
-            ))}
-          </ul>
+          <Fix exhibit={exhibit} />
+          {!longFix && notes}
         </div>
       </div>
     </article>
   );
+}
+
+function linesAdded({ code }: Exhibit): number {
+  const before = new Set(code.broken.split("\n"));
+  return code.fixed.split("\n").filter((line) => !before.has(line)).length;
 }
 
 /** Names between backticks, as in the command line's version of the story, are code. */

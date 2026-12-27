@@ -559,8 +559,14 @@ footer p {
   margin-top: 14px;
   max-width: 58ch;
 }
+.own pre code {
+  font-size: 1em;
+}
 .own pre {
-  overflow-x: auto;
+  /* The longest line fits from 900 pixels on, where there are two columns, and wraps below that. */
+  font-size: clamp(0.75rem, 0.93vw, 0.875rem);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   line-height: 1.6;
   border-left: 1px solid var(--rule);
   padding: 4px 0 4px 24px;
@@ -594,13 +600,10 @@ footer p {
   align-items: start;
   margin-top: 56px;
 }
-.beside.even {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.story {
+.story > :is(p, ol, ul) {
   max-width: 68ch;
 }
-.story p {
+.story > p {
   margin-top: 14px;
   font: 400 1.0625rem / 1.65 var(--serif);
 }
@@ -618,7 +621,7 @@ footer p {
 .story :is(ol, ul):not(.sources) li + li {
   margin-top: 8px;
 }
-.story h2:not(:first-child) {
+.story > :not(:first-child):is(h2) {
   margin-top: 40px;
 }
 .sources li {
@@ -1273,7 +1276,6 @@ kbd {
   .hero,
   .own,
   .beside,
-  .beside.even,
   .bench,
   .inspector,
   .inspector[data-story="true"],

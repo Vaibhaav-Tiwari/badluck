@@ -13,13 +13,14 @@ export const scenario: Scenario = {
   name: "counter",
   nodes: { server: counter },
   client: (env) => env.request("server", "add"),
-  workload: (gen) => gen.ops({ count: 5, clients: ["alice"], input: () => null }),
+  workload: (gen) => gen.ops({ count: 5, clients: ["ann"], input: () => null }),
   faults: { crash: { max: 1 } },
   duration: 500,
   invariants: {
     "answers never repeat": ({ history }) => {
-      const answers = history.flatMap((h) => (h.status === "ok" ? [h.output] : []));
-      return new Set(answers).size === answers.length || "two requests got the same number";
+      const told = history.flatMap((h) => (h.status === "ok" ? [h.output] : []));
+      const isNew = new Set(told).size === told.length;
+      return isNew || "two requests got the same number";
     },
   },
 };

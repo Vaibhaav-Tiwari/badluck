@@ -426,3 +426,25 @@ test("faults read like sentences", () => {
     ]
   `);
 });
+
+test("values can be written in another way", async () => {
+  const trace = await run(
+    wal,
+    plan({
+      ops: [op(1, 0, "e1")],
+      faults: [
+        {
+          id: "crash1",
+          kind: "crash",
+          node: "db",
+          at: 20,
+          restartAfter: 10,
+          disk: "lose-unsynced",
+        },
+      ],
+    }),
+  );
+  const texts = explain(trace, { value: () => "VALUE" }).steps.map(({ text }) => text);
+  expect(texts).toContain("alice started op1 (VALUE)");
+  expect(texts).toContain("db's state became VALUE");
+});
