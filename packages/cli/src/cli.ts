@@ -232,14 +232,21 @@ async function replayCommand(target: string, options: Options): Promise<number> 
     );
   }
   if (trace.violation === null) {
+    // Message faults name messages, which may have other names since the code changed.
+    const { unusedFaults } = trace.stats;
     if (options.json) {
-      printJson({ result: "none", scenario: trace.scenario, reproduced });
+      printJson({ result: "none", scenario: trace.scenario, reproduced, unusedFaults });
     } else {
       print(
         `${paint("The violation does not happen any more", "good")} under this plan.\n` +
           "The code has changed since the case was saved. To look for other plans that break it, " +
           "search again.",
       );
+      if (unusedFaults.length > 0) {
+        print(
+          `Note that ${unusedFaults.join(", ")} had no effect this time, so this may say little.`,
+        );
+      }
     }
     return 0;
   }

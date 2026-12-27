@@ -317,6 +317,28 @@ describe("replay", () => {
     });
   });
 
+  test("says so if the bad luck of the plan no longer strikes", () => {
+    const source = (type: string) => `
+      const nodes = {
+        a: (env) => env.send("b", { type: "${type}" }),
+        b: (env) => env.onMessage(() => env.observe("greeted")),
+      };
+      export default { name: "greet", nodes, faults: {}, duration: 100,
+        network: { base: 5, jitter: 0, loss: ${type === "hi" ? 1 : 0} },
+        client: async () => null, workload: () => [],
+        eventually: { greeted: ({ nodes }) => nodes.b.state === "greeted" || "silence" } };`;
+    const file = join(dir, "greet.ts");
+    writeFileSync(file, source("hi"));
+    const { output } = json(["run", "greet.ts"]);
+    expect(output.plan.faults).toMatchObject([{ kind: "drop", message: "a>b#hi#0" }]);
+    // Renamed, not fixed: losing the message would still break it.
+    writeFileSync(file, source("hello"));
+    const { status, stdout } = badluck(["replay", output.caseFile]);
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/drop1 had no effect/);
+    expect(json(["replay", output.caseFile]).output.unusedFaults).toEqual(["drop1"]);
+  });
+
   test("an unknown verdict is not a pass", () => {
     const source = (model: string) => `
       const inputs = [...Array(12).keys(), "read"];

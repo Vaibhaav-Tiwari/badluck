@@ -35,7 +35,9 @@ To run exactly this again, use check(scenario, { plan }) with:
 const plan = {"version":1,"seed":1, ...};
 ```
 
-Paste the plan into a test to keep it as a regression test. The error also has the `trace`. The
+Paste the plan into a test to keep it as a regression test. Faults on messages name them by link, type
+and number, so after renaming a message type such a plan may pass for no good reason; keep the search
+as well. The error also has the `trace`. The
 same `seed` (default 1) makes the same search. Test runners have their own time limits: raise
 Vitest's 5 seconds if you ask for many runs.
 

@@ -69,7 +69,9 @@ contents and logs of your simulated system, so look before you share one.
 
 `badluck replay` runs the plan of a case twice. If the two differ, the scenario depends on something
 outside the simulation, which is an error. Otherwise it reports whether the violation is still there,
-and whether the run is exactly the saved one. If the linearizability checker now gives up, that is not
+and whether the run is exactly the saved one. If it is gone, but
+some faults of the plan had no effect this time, it lists them: a renamed message, for example, is no
+longer lost. If the linearizability checker now gives up, that is not
 known, which is an error too.
 
 `badluck shrink` shrinks a case saved with `--no-shrink`, or again after the code changed only in ways
