@@ -1,0 +1,13 @@
+{
+  "name": "@badluck/examples",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "badluck": "workspace:*"
+  }
+}

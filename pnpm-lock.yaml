@@ -258,6 +258,12 @@ importers:
         specifier: 'catalog:'
         version: 8.4.6(@types/node@26.6.12)
 
+  examples:
+    dependencies:
+      badluck:
+        specifier: workspace:*
+        version: link:../packages/core
+
   packages/cli:
     dependencies:
       '@badluck/museum':

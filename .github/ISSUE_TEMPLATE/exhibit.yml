@@ -1,0 +1,22 @@
+name: Propose an exhibit
+description: A documented bug that belongs in the museum
+labels: [museum]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Primary source
+      description: A paper, post-mortem, bug report or mailing list message that describes the bug
+    validations:
+      required: true
+  - type: textarea
+    id: bug
+    attributes:
+      label: What goes wrong?
+      description: The steps, and the promise that is broken
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: What is the fix?

@@ -15,7 +15,9 @@
     "test": "vitest run",
     "soak": "pnpm -r soak",
     "build": "pnpm -r build",
-    "bench": "node packages/core/scripts/throughput.ts"
+    "bench": "node packages/core/scripts/throughput.ts",
+    "tarballs": "pnpm -r --workspace-concurrency 1 --filter \"./packages/*\" exec pnpm pack --pack-destination ../../tarballs",
+    "test:e2e": "pnpm --filter @badluck/web test:e2e"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

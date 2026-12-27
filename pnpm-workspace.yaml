@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - apps/*
+  - examples
 
 catalog:
   "@types/node": ^26.6.12

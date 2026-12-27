@@ -1,0 +1,28 @@
+name: Something is wrong
+description: badluck crashed, said something false, or a run was not repeatable
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Scenario and plan
+      description: The smallest scenario that shows it, and the plan or the command with its seed. A case file has the messages, files and logs of your simulated system, so look before you share one.
+      render: ts
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: badluck (version or commit), and Node, Bun or browser
+    validations:
+      required: true

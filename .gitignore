@@ -1,5 +1,7 @@
 node_modules/
 dist/
+tarballs/
+badluck-cases/
 coverage/
 *.tsbuildinfo
 *.log

@@ -1,11 +1,26 @@
 {
   "name": "@badluck/museum",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Documented protocol bugs, broken and fixed, runnable under badluck",
+  "keywords": [
+    "distributed-systems",
+    "raft",
+    "paxos",
+    "consensus",
+    "bugs",
+    "deterministic-simulation-testing"
+  ],
   "license": "MIT",
+  "homepage": "https://github.com/Vaibhaav-Tiwari/ambitious_project#readme",
+  "bugs": "https://github.com/Vaibhaav-Tiwari/ambitious_project/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Vaibhaav-Tiwari/ambitious_project.git",
+    "directory": "packages/museum"
+  },
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "files": [
     "dist"
@@ -19,13 +34,15 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       }
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
     "build": "tsc -p tsconfig.build.json",
     "generate": "node scripts/generate.ts",
-    "soak": "node scripts/soak.ts"
+    "soak": "node scripts/soak.ts",
+    "prepack": "node ../../scripts/packed-by-pnpm.js && pnpm run build"
   },
   "dependencies": {
     "badluck": "workspace:*"

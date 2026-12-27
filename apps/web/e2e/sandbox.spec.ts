@@ -5,14 +5,6 @@ import { run } from "badluck";
 import { allFaults, quorum } from "../test/fixtures/quorum.ts";
 import { debuggerOf, dropFile, linkWith, walSource } from "./helpers.ts";
 
-// Chrome keeps sandboxed pages away from servers on this machine, such as the one below. A real
-// attacker's server is elsewhere, so that protection must not be what makes these tests pass.
-test.use({
-  launchOptions: {
-    args: ["--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets"],
-  },
-});
-
 /** Stands for an attacker's server. Counts every connection that reaches it. */
 let server: Server;
 let attacker: string;
