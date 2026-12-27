@@ -15,6 +15,10 @@ The engine keeps a queue ordered by `(time, sequence number)`. One **step** is:
 3. If user code threw, stop with an `exception` violation. Otherwise evaluate every invariant, and
    stop at the first that does not return `true`.
 
+After the last step come the `eventually` checks and then, if the scenario has a `model`, the
+linearizability of the client history. `trace.stats.linearizability` has the verdict. `unknown` means
+that the checker gave up, and is not a violation; see [checking.md](checking.md#linearizability).
+
 Entries for the same instant run in this order: boots by node name, timed faults in plan order,
 healing, operations in plan order, then everything created during the run in order of creation.
 The end of the run comes after everything else at its instant.
