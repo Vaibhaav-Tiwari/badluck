@@ -27,7 +27,7 @@ const DROPPED: Record<DropReason, string> = {
 const CRASHED = {
   keep: "the process dies; the disk keeps everything",
   "lose-unsynced": "the power fails; unsynced data is gone",
-  torn: "the power fails during a write; some unsynced data survives",
+  torn: "the power fails during a write; of unsynced data, some may survive",
 };
 
 /** What an event says about its lane, as the rest of a sentence that starts with the lane's name. */
@@ -73,9 +73,11 @@ export function describeEvent(trace: Trace, event: TraceEvent): string {
     case "partition":
       return "the network is cut";
     case "partition-end":
-      return "the network is whole again";
+      return isCut(trace, event.id)
+        ? "one cut in the network is mended, but not the only one"
+        : "the network is whole again";
     case "clock":
-      return `clock jumps by ${formatTime(event.jump)}${event.drift === 0 ? "" : ` and runs ${percent(event.drift)}`}`;
+      return describeClock(event.jump, event.drift === 0 ? undefined : event.drift);
     case "heal":
       return "the world heals: no more bad luck from here on";
     case "invoke":
@@ -110,6 +112,16 @@ function describeDisk(event: EventOf<"disk">): string {
     case "list":
       return "lists its files";
   }
+}
+
+/** Whether some partition is in force right after an event. */
+function isCut(trace: Trace, id: number): boolean {
+  const open = new Set<number>();
+  for (const event of trace.events.slice(0, id + 1)) {
+    if (event.kind === "partition") open.add(event.id);
+    else if (event.kind === "partition-end") open.delete(event.cause ?? -1);
+  }
+  return open.size > 0;
 }
 
 /** The whole sentence, with who it is about. */
@@ -164,9 +176,7 @@ export function describeFault(fault: Fault): string {
       return `${between} at ${formatTime(fault.at)} for ${formatTime(fault.duration)}`;
     }
     case "clock":
-      return `${fault.node}: clock jumps by ${formatTime(fault.jump)} at ${formatTime(fault.at)}${
-        fault.drift === undefined ? "" : `, then runs ${percent(fault.drift)}`
-      }`;
+      return `${fault.node}: ${describeClock(fault.jump, fault.drift)} at ${formatTime(fault.at)}`;
     case "drop":
       return `${describeKey(fault.message)} is lost`;
     case "delay":
@@ -198,13 +208,19 @@ export function describeKey(key: string): string {
   if (match === null) return `message ${cut(key)}`;
   const [, from, to, tag, n] = match;
   const which = n === "0" ? "" : `${ordinal(Number(n) + 1)} `;
-  return `${which}${cut(tag!, 30)} from ${laneName(from!)} to ${laneName(to!)}`;
+  return `${which}${cut(tag!, 30)} from ${party(from!)} to ${party(to!)}`;
 }
 
-export function describeOutcome(message: Message): string {
+/** What became of a message, as the rest of a sentence that starts with its name. */
+export function describeOutcome(trace: Trace, message: Message): string {
   const [first] = message.arrivals;
   const latency = first === undefined ? "" : ` after ${formatTime(first.t - message.t)}`;
-  if (first === undefined || first.outcome === "in-flight") return "still on its way at the end";
+  if (first === undefined || first.outcome === "in-flight") {
+    // The only way to arrive without being handled is to find the receiver frozen.
+    return first !== undefined && first.t < trace.stats.time
+      ? `waits for ${cut(message.to, 30)} to wake up`
+      : "is still on its way at the end";
+  }
   if (first.outcome === "dropped") return DROPPED[first.reason ?? "fault"];
   return message.arrivals.length > 1
     ? `arrives ${message.arrivals.length} times, first${latency}`
@@ -213,12 +229,28 @@ export function describeOutcome(message: Message): string {
 
 const laneName = (address: string) => cut(address.split("/", 1)[0] ?? address, 30);
 
+/** Messages of clients are counted per request, so a number alone would not say which it is. */
+function party(address: string): string {
+  const [lane, op, request] = address.split("/").map((part) => cut(part, 30));
+  if (op === undefined) return lane!;
+  const which = request === undefined || request === "1" ? "" : `, request ${request}`;
+  return `${lane} (${op}${which})`;
+}
+
 function tagOf(key: string): string {
   return cut(/#(.*)#\d+$/s.exec(key)?.[1] ?? key, 30);
 }
 
+function describeClock(jump: number, drift: number | undefined): string {
+  const parts: string[] = [];
+  if (jump !== 0)
+    parts.push(`jumps ${jump > 0 ? "ahead" : "back"} by ${formatTime(Math.abs(jump))}`);
+  if (drift !== undefined) parts.push(`starts to run ${percent(drift)}`);
+  return `clock ${parts.join(" and ") || "stays as it is"}`;
+}
+
 function percent(drift: number): string {
-  if (drift === 0) return "true";
+  if (drift === 0) return "at the right speed";
   return `${Number((Math.abs(drift) * 100).toFixed(2))}% ${drift > 0 ? "fast" : "slow"}`;
 }
 

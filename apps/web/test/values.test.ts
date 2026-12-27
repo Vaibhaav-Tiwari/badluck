@@ -1,12 +1,19 @@
-import { editPlan, type Json, makePlan, type Plan, run, type Trace } from "badluck";
+import { editPlan, type Fault, type Json, makePlan, type Plan, run, type Trace } from "badluck";
 import * as fc from "fast-check";
 import { beforeAll, describe, expect, test } from "vitest";
-import { describeEvent, describeFault, describeKey, formatTime } from "../src/model/describe.ts";
+import {
+  describeEvent,
+  describeFault,
+  describeKey,
+  describeOutcome,
+  formatTime,
+} from "../src/model/describe.ts";
 import { firstDivergence } from "../src/model/divergence.ts";
 import { addFault, hasHealed, justAfter } from "../src/model/edits.ts";
 import { type DiffRow, diffJson } from "../src/model/json-diff.ts";
 import { BadInput, LIMITS, parseCase, parseJson, parseTrace } from "../src/model/parse.ts";
 import { decodeShare, encodeShare, LINK_LIMITS, type Shared } from "../src/model/share.ts";
+import { indexTrace } from "../src/model/trace-index.ts";
 import { allFaults, quorum } from "./fixtures/quorum.ts";
 
 let trace: Trace;
@@ -134,14 +141,52 @@ describe("words", () => {
       "n2: power fails at 100 ms, back after 60 ms",
       "n3: freezes at 150 ms for 80 ms",
       "network splits into n1, n2 and n3, n4, n5 at 260 ms for 100 ms",
-      "n4: clock jumps by -40 ms at 300 ms",
+      "n4: clock jumps back by 40 ms at 300 ms",
       "copy from n1 to n5 is lost",
       "copy from n1 to n4 is 30 ms late",
       "copy from n1 to n3 arrives twice, 12 ms apart",
     ]);
-    expect(describeKey("alice/op3/1>db#a#b#11")).toBe("12th a#b from alice to db");
+    expect(describeKey("alice/op3/1>db#a#b#11")).toBe("12th a#b from alice (op3) to db");
+    expect(describeKey("db>alice/op3/2#ok#0")).toBe("ok from db to alice (op3, request 2)");
+    const slow: Fault = { id: "c", kind: "clock", node: "n1", at: 1, jump: 0, drift: -0.05 };
+    expect(describeFault(slow)).toBe("n1: clock starts to run 5% slow at 1 ms");
     expect(describeKey("nonsense")).toBe("message nonsense");
     expect(formatTime(5.1000000001)).toBe("5.1 ms");
+  });
+  test("the network is not whole while another cut remains", async () => {
+    const cut = (id: string, at: number, duration: number): Fault => {
+      return { id, kind: "partition", at, duration, groups: [["n1"], ["n2"]] };
+    };
+    const plan: Plan = { ...allFaults, ops: [], faults: [cut("p", 10, 50), cut("q", 20, 100)] };
+    const overlapping = await run(quorum, plan);
+    const ends = overlapping.events.filter((e) => e.kind === "partition-end");
+    expect(ends.map((event) => describeEvent(overlapping, event))).toEqual([
+      "one cut in the network is mended, but not the only one",
+      "the network is whole again",
+    ]);
+  });
+  test("a message that finds its receiver frozen waits, and is not on its way", async () => {
+    const pinger = {
+      ...quorum,
+      nodes: {
+        a: (env: { send(to: string, msg: Json): void }) => env.send("b", { type: "hi" }),
+        b: () => {},
+      },
+      invariants: { early: ({ t }: { t: number }) => t < 30 || "stop" },
+      model: undefined,
+      eventually: undefined,
+    } as unknown as typeof quorum;
+    const outcome = async (fault: Fault) => {
+      const op = { id: "op1", client: "c", at: 30, input: null };
+      const stopped = await run(pinger, { ...allFaults, ops: [op], faults: [fault] } as Plan);
+      return describeOutcome(stopped, indexTrace(stopped).messages[0]!);
+    };
+    expect(await outcome({ id: "p", kind: "pause", node: "b", at: 1, duration: 50 })).toBe(
+      "waits for b to wake up",
+    );
+    expect(await outcome({ id: "d", kind: "delay", message: "a>b#hi#0", by: 1000 })).toBe(
+      "is still on its way at the end",
+    );
   });
 });
 

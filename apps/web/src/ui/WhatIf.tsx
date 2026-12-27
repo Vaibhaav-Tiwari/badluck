@@ -41,7 +41,7 @@ export function WhatIf({ index, cursor, busy, onEdit }: Props) {
         <MessageEdits
           key={message.key}
           name={describeKey(message.key)}
-          outcome={describeOutcome(message)}
+          outcome={describeOutcome(trace, message)}
           faults={(trace.events[message.send] as EventOf<"send">).faults.length}
           busy={busy}
           onEdit={(kind, by) =>
