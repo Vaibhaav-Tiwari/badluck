@@ -131,7 +131,7 @@ describe("directory", () => {
   });
 });
 
-test("property: fsync'd data survives any crash, under some name, if only appended to since", () => {
+test("property: fsync'd data survives any crash, under some name, if only appended to since", async () => {
   const path = fc.constantFrom("a", "b", "c");
   // Unique contents, so that a file can be recognised after renames.
   const step = fc.oneof(
@@ -144,7 +144,7 @@ test("property: fsync'd data survives any crash, under some name, if only append
       mode: fc.constantFrom("keep", "torn", "lose-unsynced"),
     }),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(step, { maxLength: 40 }), fc.nat(), (steps, seed) => {
       const image = new DiskImage();
       let synced = new Set<string>();
