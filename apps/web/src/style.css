@@ -1200,7 +1200,7 @@ kbd {
     position: relative;
   }
   nav {
-    gap: 0 16px;
+    gap: 0 min(16px, 3.2vw);
   }
   nav .icon {
     position: absolute;

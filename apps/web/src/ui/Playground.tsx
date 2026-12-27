@@ -307,7 +307,9 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
       {shown !== null && (
         <Debugger key={shown.trace.hash} trace={shown.trace} rerun={rerun} onShow={onShow} />
       )}
-      <ShareLink shared={{ exhibit: slug, variant, plan, files: changes }} />
+      {(shown !== null || Object.keys(changes).length > 0) && (
+        <ShareLink shared={{ exhibit: slug, variant, plan, files: changes }} />
+      )}
     </article>
   );
 }
@@ -319,9 +321,8 @@ function Progress({ status, maxRuns }: { status: Status; maxRuns: number }) {
     case "idle":
       return (
         <p class="note">
-          A search tries one random plan after another: crashes, lost messages, whatever the
-          scenario allows. When one breaks the program, everything that did not matter is crossed
-          off.
+          A search tries one plan after another: crashes, lost messages, whatever the scenario
+          allows. When one breaks the program, everything that did not matter is crossed off.
         </p>
       );
     case "running":

@@ -6,7 +6,9 @@ removes everything that was not needed, and shows the few events that were. The 
 same run, so you can replay the failure, step through it, and ask what would have happened if one message had
 arrived in time.
 
-![The debugger: the servers as vertical lines, messages as slanted lines between them, and the state of each server at the selected moment](docs/debugger.png)
+![A lock with a time limit, run twice. As it happened, worker1 freezes, its lock expires, and it later overwrites what worker2 wrote. Below, the same run without the freeze: nothing goes wrong](docs/what-if.png)
+
+*A lock that expired too early, and the same run without the pause that caused it. One of [twelve documented bugs](#the-museum) that come with badluck.*
 
 ## A failure
 

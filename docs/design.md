@@ -2,7 +2,7 @@
 
 > Bad luck, on demand. Run a distributed system in one process, find the rare schedule that breaks it, shrink it to the few events that matter, and scrub through it in a browser.
 
-Date: 2026-12-27. Status: approved for build. The project owner delegated product and technical choices; every choice below is ours, not theirs.
+Date: 2026-12-27. This is the plan from before the first version. Where it and the code differ, [engine.md](engine.md#differences-from-the-design) says why.
 
 ## Why
 
@@ -40,7 +40,7 @@ pnpm workspace, TypeScript strict, ESM only, Node >= 22.
 | `packages/museum` (`@badluck/museum`) | exhibits | core |
 | `apps/web` | debugger, playground, museum site (static) | UI libs |
 
-### Core contracts (stable; other workers build against them)
+### Core contracts
 
 ```ts
 type NodeId = string;
@@ -121,7 +121,7 @@ whatIf(scenario, trace, edit): Promise<Trace>
 explain(trace): Explanation            // causal past of the violation, in sentences
 ```
 
-Names may be refined by the foundation worker when implementation shows a better shape; the concepts may not be dropped.
+Names may change when implementation shows a better shape; the concepts may not be dropped.
 
 ### Semantics that must be right
 - **One event at a time.** Pop the earliest event `(t, seq)`, run its handler, drain microtasks to quiescence, evaluate invariants, continue. Quiescence uses a real macrotask turn (`setImmediate`, `MessageChannel` in browsers).

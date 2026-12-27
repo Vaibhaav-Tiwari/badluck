@@ -180,6 +180,7 @@ simulations in a Web Worker. Overlapping calls to `run` are executed one after t
   random one.
 - `makePlan` needs the keys of existing messages to produce message faults. Before the first run
   nobody knows which messages there will be.
+- The command line has no `open`. Drop a saved case on the website instead.
 - `drift` also affects `monotonic()` and timers, as a bad oscillator would.
 
 ## Performance
