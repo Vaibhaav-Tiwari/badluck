@@ -9,7 +9,10 @@ export interface ProgramFile {
 
 const pathIn = (slug: string, name: string) => `exhibits/${slug}/${name}`;
 
-/** The files a visitor can read and change, by the name they are shown under. */
+/**
+ * The files a visitor can read and change, by the name they are shown under. Files that several
+ * exhibits share go by their path.
+ */
 export function filesOf({ slug, code }: Exhibit): Record<string, ProgramFile> {
   const files: Record<string, ProgramFile> = {
     "broken.ts": { path: pathIn(slug, "broken.ts"), text: code.broken },
@@ -17,7 +20,7 @@ export function filesOf({ slug, code }: Exhibit): Record<string, ProgramFile> {
     "scenario.ts": { path: pathIn(slug, "scenario.ts"), text: code.scenario },
   };
   for (const [path, text] of Object.entries(code.shared ?? {})) {
-    files[path.replaceAll("/", "-")] = { path, text };
+    files[path] = { path, text };
   }
   return files;
 }

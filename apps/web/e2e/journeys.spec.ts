@@ -36,15 +36,33 @@ test("the failure plays by itself, unless the visitor prefers stillness", async 
       expect(await cursor()).toBe(last);
     } else {
       expect(await cursor()).toBeLessThan(last);
-      await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
       await expect.poll(cursor, { timeout: 15_000 }).toBe(last);
-      await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
     }
     await page.close();
   }
 });
 
 for (const { slug, title, broken, fixed, plan } of exhibits) {
+  test(`${slug} shows its fix, and both programs can be changed`, async ({ page }) => {
+    await page.goto(`./#/museum/${slug}`);
+    await expect(page.getByRole("heading", { name: "The fix" })).toBeVisible();
+    await page.goto(`./#/playground/${slug}`);
+    const tabs = page.getByRole("tab");
+    for (const [i, outcome] of [/^Broken after/, "Nothing went wrong"].entries()) {
+      await tabs.nth(i).click();
+      const name = await tabs.nth(i).textContent();
+      await expect(page.getByRole("heading", { name: `trouble in ${name}` })).toBeVisible();
+      await page.getByRole("textbox", { name: `Code of ${name}` }).click();
+      await page.keyboard.press("ControlOrMeta+Home");
+      await page.keyboard.type("// mine ");
+      await expect(page.getByRole("tab", { name: `${name} (edited)` })).toBeVisible();
+      await page.getByRole("button", { name: "Run the known plan" }).click();
+      await expect(page.getByRole("heading", { name: outcome })).toBeVisible();
+    }
+  });
+
   test(`${slug} behaves in the browser as in Node`, async ({ page }) => {
     await page.goto(`./#/museum/${slug}`);
     await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();

@@ -6,7 +6,7 @@ export interface Shared {
   exhibit: string;
   variant: "broken" | "fixed";
   plan: Plan;
-  /** Edited files only, by name within the exhibit. Empty: the museum's own code. */
+  /** Edited files only, by name within the exhibit, or by path if it is shared. Empty: the museum's own code. */
   files: Record<string, string>;
 }
 
@@ -51,7 +51,7 @@ export async function decodeShare(text: string): Promise<Shared> {
   }
   const checked: Record<string, string> = {};
   for (const [name, code] of Object.entries(files)) {
-    if (!/^[a-z0-9-]{1,40}\.ts$/.test(name) || typeof code !== "string") {
+    if (!/^([a-z0-9-]{1,40}\/){0,3}[a-z0-9-]{1,40}\.ts$/.test(name) || typeof code !== "string") {
       throw new BadInput("the link's code is malformed");
     }
     checked[name] = code;

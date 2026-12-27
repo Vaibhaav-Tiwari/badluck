@@ -74,10 +74,8 @@ export function LiveRun({
 
 // ---------------------------------------------------------------------------------------------
 
-/** The first of these that the museum has opens the home page: several nodes, short, no surprises. */
-const OPENING: string[] = [];
-const opening =
-  OPENING.flatMap((slug) => exhibits.find((e) => e.slug === slug) ?? [])[0] ?? exhibits[0]!;
+/** Opens the home page: several nodes, short, and easy to follow. */
+const opening = exhibits.find(({ slug }) => slug === "lock-without-fencing") ?? exhibits[0]!;
 
 export function Home() {
   return (
@@ -128,7 +126,7 @@ function Museum() {
 }
 
 function Entry({ exhibit }: { exhibit: Exhibit }) {
-  const { slug, title, summary, plan } = exhibit;
+  const { slug, title, summary, plan, difficulty } = exhibit;
   const [result] = useMuseumRun(slug, "broken", plan);
   const trace = result !== null && "trace" in result ? result.trace : null;
   const nodes = Object.keys(exhibit.broken.nodes).length;
@@ -140,7 +138,7 @@ function Entry({ exhibit }: { exhibit: Exhibit }) {
         </h4>
         <p>{summary}</p>
         <p class="note">
-          {count(nodes, "node")}, {count(plan.faults.length, "misfortune")}
+          {count(nodes, "node")}, {count(plan.faults.length, "misfortune")}, {difficulty} to follow
         </p>
       </div>
       <Thumbnail trace={trace} />
@@ -192,7 +190,7 @@ function OwnCode() {
 export function ExhibitPage({ exhibit }: { exhibit: Exhibit }) {
   const [variant, setVariant] = useState<Target["variant"]>("broken");
   const [plan, setPlan] = useState(exhibit.plan);
-  const { slug } = exhibit;
+  const { slug, lookAt, simplifications, odds } = exhibit;
   const onShow = useCallback((trace: Trace) => setPlan(trace.plan), []);
   return (
     <article class="exhibit">
@@ -218,10 +216,36 @@ export function ExhibitPage({ exhibit }: { exhibit: Exhibit }) {
       <LiveRun key={slug} slug={slug} variant={variant} plan={exhibit.plan} onShow={onShow} />
       <ShareLink shared={{ exhibit: slug, variant, plan, files: {} }} />
       <div class="story">
+        {lookAt.length > 0 && (
+          <>
+            <h2>What to look for</h2>
+            <ol>
+              {lookAt.map((sentence) => (
+                <li key={sentence}>{sentence}</li>
+              ))}
+            </ol>
+          </>
+        )}
         <h2>What happened</h2>
         {exhibit.story.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
+        {odds !== undefined && (
+          <p>
+            Of {odds.runs.toLocaleString("en")} random plans, {odds.failures.toLocaleString("en")}{" "}
+            broke it this way.
+          </p>
+        )}
+        {simplifications.length > 0 && (
+          <>
+            <h2>What was left out</h2>
+            <ul>
+              {simplifications.map((sentence) => (
+                <li key={sentence}>{sentence}</li>
+              ))}
+            </ul>
+          </>
+        )}
         <h2>Sources</h2>
         <ul class="sources">
           {exhibit.sources.map((source) => (

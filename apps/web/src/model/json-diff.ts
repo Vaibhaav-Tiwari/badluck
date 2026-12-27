@@ -25,6 +25,12 @@ const isObject = (value: Json): value is Obj =>
 const isSimple = (value: Json) =>
   typeof value !== "object" || value === null || Object.keys(value).length === 0;
 
+/** What did not change inside fits on one line up to this many characters. */
+const ONE_LINE = 56;
+/** The outermost value is always written out: it is what one came to read. */
+const fits = (value: Json, depth: number) =>
+  isSimple(value) || (depth > 0 && JSON.stringify(value).length <= ONE_LINE);
+
 /** Writes out `after`, marking what differs from `before`. `undefined` means there was nothing. */
 export function diffJson(before: Json | undefined, after: Json): DiffRow[] {
   const rows: DiffRow[] = [];
@@ -42,7 +48,9 @@ function walk(
   const line = (change: Change, value: Json, was: Json = null) =>
     rows.push({ depth, key, change, bracket: null, value, was });
 
-  if (before !== undefined && isArray(before) && isArray(after)) {
+  if (before !== undefined && fits(after, depth) && sameJson(before, after)) {
+    line("same", after);
+  } else if (before !== undefined && isArray(before) && isArray(after)) {
     if (isSimple(before) && isSimple(after)) return void line("same", after);
     bracket(rows, depth, key, "same", "[", () => walkArray(rows, depth + 1, before, after));
   } else if (before !== undefined && isObject(before) && isObject(after)) {
@@ -101,7 +109,7 @@ function whole(
   change: Change,
   value: Json,
 ): void {
-  if (isSimple(value)) {
+  if (fits(value, depth)) {
     rows.push({ depth, key, change, bracket: null, value, was: null });
   } else if (isArray(value)) {
     bracket(rows, depth, key, change, "[", () => {

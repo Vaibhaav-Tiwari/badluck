@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { exhibits } from "@badluck/museum";
 import { expect, type Page, test } from "@playwright/test";
 import { run } from "badluck";
 import { allFaults, quorum } from "../test/fixtures/quorum.ts";
@@ -46,6 +47,18 @@ const PLACES: Record<string, (page: Page) => Promise<void>> = {
     await expect(debuggerOf(page)).toBeVisible();
   },
 };
+
+for (const { slug } of exhibits) {
+  test(`${slug} fits a phone, without known accessibility problems`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`./#/museum/${slug}`);
+    await expect(debuggerOf(page)).toBeVisible();
+    await expect(page.locator(".fix .cm-content")).toBeVisible();
+    const excess = () => document.documentElement.scrollWidth - innerWidth;
+    expect(await page.evaluate(excess)).toBeLessThanOrEqual(0);
+    expect(await scan(page)).toEqual([]);
+  });
+}
 
 for (const [name, visit] of Object.entries(PLACES)) {
   for (const colorScheme of ["light", "dark"] as const) {
