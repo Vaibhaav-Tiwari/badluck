@@ -282,6 +282,29 @@ describe("does not say what the trace does not show", () => {
   });
 });
 
+test("what a long partition swallows does not crowd out the operations", async () => {
+  const scenario = sim({
+    nodes: {
+      a: async (env) => {
+        for (;;) {
+          env.send("b", { type: "beat" });
+          await env.sleep(2);
+        }
+      },
+      b: () => {},
+    },
+    eventually: { fine: () => "not fine" },
+  });
+  const cut: Fault = { id: "p", kind: "partition", at: 0, duration: 90, groups: [["a"], ["b"]] };
+  const trace = await run(scenario, plan({ ops: [op(1, 1, "x")], faults: [cut] }));
+  const { steps, omitted } = explain(trace);
+  const texts = steps.map(({ text }) => text);
+  expect(texts).toContain('alice started op1: "x"');
+  expect(texts).toContain("the network split into a and b (p)");
+  expect(texts.filter((text) => text.includes("was lost")).length).toBe(8);
+  expect(omitted).toBeGreaterThan(30);
+});
+
 test("a long story is cut short, and says so", async () => {
   // Every operation is confirmed, and one message in a hundred is what matters.
   const ops = Array.from({ length: 60 }, (_, i) => op(i, i, `e${i}`));

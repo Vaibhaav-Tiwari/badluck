@@ -33,10 +33,21 @@ export interface ExplanationStep {
   causal: boolean;
 }
 
+/** A long partition swallows every heartbeat. A few of them make the point. */
+const MOST_CONSEQUENCES = 8;
+
 type EventOf<K extends TraceEventKind> = Extract<TraceEvent, { kind: K }>;
 
 /** How much a step matters, most first. */
-const Weight = { violation: 0, chain: 1, fault: 2, past: 3, context: 4 } as const;
+const Weight = {
+  violation: 0,
+  chain: 1,
+  fault: 2,
+  past: 3,
+  context: 4,
+  /** Of a fault that has a step of its own: messages lost to a partition or a crash. */
+  consequence: 5,
+} as const;
 type Weight = (typeof Weight)[keyof typeof Weight];
 
 /**
@@ -53,10 +64,10 @@ export function explain(trace: Trace, options: ExplainOptions = {}): Explanation
   }
   const steps = new Story(trace, violation).steps();
   const { maxSteps = 25 } = options;
+  const ranked = [...steps].sort((a, b) => a.weight - b.weight || b.step.event - a.step.event);
+  const important = ranked.filter(({ weight }) => weight < Weight.consequence).length;
   const kept = new Set(
-    [...steps]
-      .sort((a, b) => a.weight - b.weight || b.step.event - a.step.event)
-      .slice(0, Math.max(1, maxSteps)),
+    ranked.slice(0, Math.max(1, Math.min(maxSteps, important + MOST_CONSEQUENCES))),
   );
   return {
     summary: summarize(trace, violation),
@@ -157,7 +168,8 @@ class Story {
         const sent = this.#sent(event.cause!);
         return {
           text: `${message(sent)} was lost${this.#whyLost(event, sent)}`,
-          weight: event.reason === "not-listening" ? ordinary : Weight.fault,
+          weight:
+            event.reason === "fault" || event.reason === "loss" ? Weight.fault : Weight.consequence,
           related: event.id === sent.id ? [] : [sent.id],
         };
       }
