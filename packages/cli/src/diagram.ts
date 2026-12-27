@@ -209,7 +209,7 @@ function noteOn(trace: Trace, event: TraceEvent): string {
     case "partition":
       return `network splits (${event.fault})`;
     case "partition-end":
-      return `network heals (${event.fault})`;
+      return `network split over (${event.fault})`;
     case "clock":
       return `${event.node}'s clock changes (${event.fault})`;
     case "exception":

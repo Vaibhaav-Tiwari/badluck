@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import {
   type AnyScenario,
   describeFault,
+  diskAt,
   type Explanation,
   explain,
   type Fault,
@@ -10,6 +11,7 @@ import {
   type Plan,
   run,
   type Trace,
+  type World,
 } from "../src/index.ts";
 import { bugs, reorder, stale, wal } from "./bugs.ts";
 import { plan, sim } from "./helpers.ts";
@@ -144,6 +146,111 @@ describe("the story of", () => {
   });
 });
 
+describe("does not say what the trace does not show", () => {
+  const failing = { eventually: { fine: () => "not fine" } };
+  const texts = (trace: Trace) => explain(trace).steps.map(({ text }) => text);
+
+  test("what a torn write left", async () => {
+    const scenario = sim({
+      ...failing,
+      nodes: {
+        n: async (env) => void (env.incarnation === 0 && (await env.disk.append("f", "ab"))),
+      },
+    });
+    const disk = "torn";
+    const crash: Fault = { id: "c", kind: "crash", node: "n", at: 10, restartAfter: null, disk };
+    const said = new Map<string, string>();
+    for (let seed = 0; seed < 40; seed++) {
+      const trace = await run(scenario, plan({ seed, faults: [crash] }));
+      const event = trace.events.find(({ kind }) => kind === "crash")!.id;
+      const left = diskAt(trace, "n", event)[0]?.current ?? "no file";
+      const text = texts(trace)[0]!.split("; ")[1]!;
+      expect(said.get(left) ?? text).toBe(text);
+      said.set(left, text);
+    }
+    expect(Object.fromEntries(said)).toEqual({
+      "no file": "f had changes that were not synced, and they are gone",
+      "": "f had changes that were not synced, and only part of them survived",
+      a: "f had changes that were not synced, and only part of them survived",
+      ab: "f had changes that were not synced, but they survived",
+    });
+  });
+
+  test("where a delayed message is", async () => {
+    const scenario = sim({
+      ...failing,
+      nodes: { a: (env) => env.send("b", { type: "hi" }), b: () => {} },
+    });
+    const late = (by: number): Fault => ({ id: "d", kind: "delay", message: "a>b#hi#0", by });
+    const lost = await run(scenario, plan({ faults: [late(10)] }));
+    expect(texts(lost)).toEqual([
+      "hi from a to b was lost, because b was not waiting for it",
+      expect.stringContaining("not fine"),
+    ]);
+    const underway = await run(scenario, plan({ faults: [late(1000)] }));
+    expect(texts(underway)[0]).toBe(
+      "hi from a to b was held up for 1000 ms (d) and is still on its way",
+    );
+    // It has arrived, but nobody there was awake to see it.
+    const nap: Fault = { id: "p", kind: "pause", node: "b", at: 1, duration: 50 };
+    const early = { ...failing, invariants: { early: ({ t }: World) => t < 30 || "stop" } };
+    const ops = [op(1, 30, null)];
+    const waiting = await run({ ...scenario, ...early }, plan({ ops, faults: [late(10), nap] }));
+    expect(texts(waiting)).toContain(
+      "hi from a to b was held up for 10 ms (d) and waits for b to wake up",
+    );
+  });
+
+  test("that the network is whole while another split goes on", async () => {
+    const scenario = sim({ ...failing, nodes: { a: () => {}, b: () => {} } });
+    const cut = (id: string, at: number, duration: number): Fault => ({
+      id,
+      kind: "partition",
+      at,
+      duration,
+      groups: [["a"], ["b"]],
+    });
+    const trace = await run(scenario, plan({ faults: [cut("p", 1, 5), cut("q", 2, 20)] }));
+    expect(texts(trace).slice(2, 4)).toEqual([
+      "a network split was over (p), but not the only one",
+      "the network was whole again (q)",
+    ]);
+  });
+
+  test("that what others did during a pause led to it", async () => {
+    const scenario = sim({
+      nodes: {
+        sleepy: async (env) => {
+          await env.disk.append("f", "x");
+          env.observe("bad");
+        },
+        busy: async (env) => {
+          for (;;) {
+            await env.sleep(3);
+            env.observe(env.now());
+          }
+        },
+      },
+      invariants: { fine: ({ nodes }) => nodes.sleepy!.state !== "bad" || "bad" },
+    });
+    const pause: Fault = { id: "p", kind: "pause", node: "sleepy", at: 0.05, duration: 10 };
+    const trace = await run(scenario, plan({ faults: [pause] }));
+    expect(trace.violation!.t).toBe(10.05);
+    expect(explain(trace).steps.filter(({ node }) => node === "busy")).toEqual([]);
+  });
+
+  test("which message it was", () => {
+    const named = (message: string) => describeFault({ id: "x", kind: "drop", message });
+    // Numbers count per operation and request, not per client.
+    expect(named("alice/op5/1>db#add#0")).toBe('the first "add" from alice (op5) to db is lost');
+    expect(named("alice/op5/2>db#add#0")).toBe(
+      'the first "add" from alice (op5, request 2) to db is lost',
+    );
+    expect(named("db>alice/op5/1#ok#1")).toBe('the 2nd "ok" from db to alice (op5) is lost');
+    expect(named("a>b#user#created#0")).toBe('the first "user#created" from a to b is lost');
+  });
+});
+
 test("a long story is cut short, and says so", async () => {
   // Every operation is confirmed, and one message in a hundred is what matters.
   const ops = Array.from({ length: 60 }, (_, i) => op(i, i, `e${i}`));
@@ -165,13 +272,16 @@ test("a long story is cut short, and says so", async () => {
 });
 
 /** The definition of the causal past, written down again. */
-function past(trace: Trace, from: readonly number[]): Set<number> {
+function past(
+  trace: Trace,
+  from: readonly number[],
+  links: ("cause" | "prev")[] = ["cause", "prev"],
+): Set<number> {
   const seen = new Set<number>();
   const visit = (id: number | null) => {
     if (id === null || seen.has(id)) return;
     seen.add(id);
-    visit(trace.events[id]!.cause);
-    visit(trace.events[id]!.prev);
+    for (const link of links) visit(trace.events[id]![link]);
   };
   from.forEach(visit);
   return seen;
@@ -214,7 +324,14 @@ test("property: steps are in order, refer to real events, and only claim real ca
                 .map((e) => e.id)
             : kind === "eventually"
               ? [...lasts.values()]
-              : trace.events.slice(event).map((e) => e.id);
+              : trace.events.slice(event).flatMap((e, _, tail) => {
+                  // A disk operation that finished during a pause: only what followed from it.
+                  const { node, kind } = tail[0]!;
+                  const waited =
+                    kind === "disk-done" &&
+                    tail.some((x) => x.kind === "resume" && x.node === node);
+                  return !waited || past(trace, [e.id], ["cause"]).has(event) ? [e.id] : [];
+                });
         const causes = past(trace, roots);
         for (const step of steps.slice(0, -1)) {
           if (step.causal) expect(causes, step.text).toContain(step.event);
@@ -250,7 +367,7 @@ test("faults read like sentences", () => {
       "at 5 ms, the clock of n jumps ahead by 9 ms",
       "at 5 ms, the clock of n runs 2% too slow",
       "the first "vote" from a to b is lost",
-      "the 3rd "put" from alice to b is held up for 3 ms",
+      "the 3rd "put" from alice (op1) to b is held up for 3 ms",
       "the 2nd "vote" from a to b arrives twice",
     ]
   `);

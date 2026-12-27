@@ -73,8 +73,8 @@ class Story {
   readonly #past: Set<number>;
   /** Events that led directly to it, each causing the next. */
   readonly #chain: Set<number>;
-  /** Ids of sends whose message arrived at least once. */
-  readonly #arrived = new Set<number>();
+  /** Ids of sends whose message was handled or lost at least once. */
+  readonly #settled = new Set<number>();
 
   constructor(trace: Trace, violation: Violation) {
     this.#trace = trace;
@@ -85,7 +85,7 @@ class Story {
     // At the end of a run, no single event led to the violation.
     this.#chain = follow(trace, violation.kind === "eventually" ? [] : roots, ["cause"]);
     for (const event of trace.events) {
-      if (event.kind === "deliver") this.#arrived.add(event.cause!);
+      if (event.kind === "deliver" || event.kind === "drop") this.#settled.add(event.cause!);
     }
   }
 
@@ -142,7 +142,9 @@ class Story {
       }
       case "partition-end":
         return {
-          text: `the network was whole again${blame(event.fault)}`,
+          text: this.#isSplit(event.id)
+            ? `a network split was over${blame(event.fault)}, but not the only one`
+            : `the network was whole again${blame(event.fault)}`,
           weight: Weight.fault,
           related: [event.cause!],
         };
@@ -169,9 +171,12 @@ class Story {
       }
       case "send": {
         const held = this.#heldUp(event);
-        if (held === null || this.#arrived.has(event.id) || event.latency === null) return null;
+        if (held === null || this.#settled.has(event.id) || event.latency === null) return null;
+        // The only way to arrive without being handled is to find the receiver frozen.
+        const isThere = event.t + event.latency < this.#violation.t;
+        const where = isThere ? `waits for ${laneOf(event.to)} to wake up` : "is still on its way";
         return {
-          text: `${message(event)} was ${held} and is still on its way`,
+          text: `${message(event)} was ${held} and ${where}`,
           weight: Weight.fault,
         };
       }
@@ -235,6 +240,16 @@ class Story {
     return this.#trace.events[id] as EventOf<"send">;
   }
 
+  /** Whether some partition is in force right after an event. */
+  #isSplit(id: number): boolean {
+    const open = new Set<string>();
+    for (const event of this.#trace.events.slice(0, id + 1)) {
+      if (event.kind === "partition") open.add(event.fault);
+      else if (event.kind === "partition-end") open.delete(event.fault);
+    }
+    return open.size > 0;
+  }
+
   /** How `delay` faults affected a message, if they did. */
   #heldUp(sent: EventOf<"send">): string | null {
     const delays = sent.faults
@@ -266,15 +281,21 @@ class Story {
       return `${node} crashed${blame(event.fault)}; its disk lost nothing`;
     }
     const after = new Map(diskAt(this.#trace, node, event.id).map((file) => [file.path, file]));
+    const left = (path: string) => after.get(path)?.current ?? null;
     const before = diskAt(this.#trace, node, event.id - 1);
-    const changed = before
-      .filter((file) => (after.get(file.path)?.current ?? null) !== file.current)
-      .map(({ path }) => path);
-    const lost =
-      changed.length === 0
-        ? "everything on its disk had been synced"
-        : `${changed.join(", ")} had changes that were not synced, and ` +
-          (event.disk === "torn" ? "only part of them survived" : "they are gone");
+    const unsynced = before.filter((file) => file.current !== file.durable);
+    const changed = unsynced.filter((file) => left(file.path) !== file.current);
+    const paths = (files: typeof before) => files.map(({ path }) => path).join(", ");
+    let lost: string;
+    if (unsynced.length === 0) lost = "everything on its disk had been synced";
+    else if (changed.length === 0) {
+      lost = `${paths(unsynced)} had changes that were not synced, but they survived`;
+    } else {
+      const allGone = changed.every((file) => left(file.path) === file.durable);
+      lost =
+        `${paths(changed)} had changes that were not synced, and ` +
+        (allGone ? "they are gone" : "only part of them survived");
+    }
     return `the power failed on ${node}${blame(event.fault)}; ${lost}`;
   }
 }
@@ -289,8 +310,15 @@ function rootsOf(trace: Trace, { kind, event, linearization }: Violation): numbe
   if (kind === "eventually" || kind === "linearizability") {
     return [...new Map(trace.events.map(({ node, id }) => [node, id])).values()];
   }
-  // The run stopped here, so everything from there on belongs to the step that was judged.
-  return trace.events.slice(event).map(({ id }) => id);
+  // The run stopped here, so everything from there on belongs to the step that was judged...
+  const [first, ...rest] = trace.events.slice(event);
+  const waited =
+    first!.kind === "disk-done" && rest.some((e) => e.kind === "resume" && e.node === first!.node);
+  if (!waited) return [event, ...rest.map(({ id }) => id)];
+  // ...unless its node learned of it after a pause. Then only what followed from it does.
+  const step = new Set([event]);
+  for (const { id, cause } of rest) if (cause !== null && step.has(cause)) step.add(id);
+  return [...step];
 }
 
 function follow(
@@ -415,11 +443,16 @@ function clock({ jump, drift }: Extract<Fault, { kind: "clock" }>, past: boolean
 
 /** `a>b#vote#1` → `the 2nd "vote" from a to b` */
 function named(key: string): string {
-  const [link = "", tag = "", n = "0"] = key.split("#");
-  const [from = "", to = ""] = link.split(">");
-  const sender = laneOf(from);
-  const lane = laneOf(to);
-  return `the ${ordinal(Number(n) + 1)}"${tag}" from ${sender} to ${lane}`;
+  // The tag is the user's and may have a "#" in it.
+  const [, from = "", to = "", tag = "", n = "0"] = /^([^>]*)>([^#]*)#(.*)#(\d+)$/s.exec(key) ?? [];
+  return `the ${ordinal(Number(n) + 1)}"${tag}" from ${party(from)} to ${party(to)}`;
+}
+
+/** `alice/op5/2` → `alice (op5, request 2)`. Messages are counted for each address on its own. */
+function party(address: string): string {
+  const [lane = "", op, request = "1"] = address.split("/");
+  if (op === undefined) return lane;
+  return `${lane} (${op}${request === "1" ? "" : `, request ${request}`})`;
 }
 
 function ordinal(n: number): string {
