@@ -137,6 +137,20 @@ describe("run", () => {
     expect(badluck(["replay", "sub/my case.json"]).status).toBe(1);
   });
 
+  test("nor does the case of an exception, whose stack trace is full of them", () => {
+    writeFileSync(
+      join(dir, "throws.ts"),
+      `import ledger from "./ledger.ts";
+       export default { ...ledger, nodes: { db: () => { throw new Error("oops"); } } };`,
+    );
+    const { output } = json(["run", "throws.ts"]);
+    expect(output.violation).toMatchObject({ kind: "exception", name: "Error" });
+    const text = readFileSync(join(dir, output.caseFile), "utf8");
+    expect(text).toContain("oops");
+    expect(text).not.toContain("throws.ts:");
+    expect(text).not.toContain(dir);
+  });
+
   test("is reproducible, and the seed matters", () => {
     const plan = (seed: string) =>
       json(["run", "ledger.ts", "--no-shrink", "--seed", seed]).output.plan;
