@@ -1,3 +1,5 @@
+import type { Plan } from "./types.ts";
+
 /** What went wrong with the simulation itself, as opposed to the system under test. */
 export type ErrorCode =
   /** The plan is malformed or does not fit the scenario. */
@@ -15,11 +17,14 @@ export type ErrorCode =
   | "nested-run"
   /** Running the same plan again did not do the same thing. */
   | "divergence"
-  | "not-implemented";
+  /** `check` found no violation, but the linearizability checker never reached a verdict. */
+  | "undecided";
 
 /** Thrown when a run could not produce a trustworthy trace. */
 export class BadluckError extends Error {
   readonly code: ErrorCode;
+  /** Set by `search`: the plan it was running. */
+  plan?: Plan;
 
   constructor(code: ErrorCode, message: string, options?: { cause?: unknown }) {
     super(message, options);
