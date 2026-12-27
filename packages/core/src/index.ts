@@ -4,6 +4,12 @@ export type { DiskFile } from "./disk-image.ts";
 export { BadluckError, type ErrorCode, Indeterminate, RequestTimeout } from "./errors.ts";
 export { type Explanation, type ExplanationStep, explain } from "./explain.ts";
 export type { Json } from "./json.ts";
+export {
+  checkLinearizability,
+  type LinearizabilityOptions,
+  type LinearizabilityResult,
+} from "./linearizability.ts";
+export * as models from "./models.ts";
 export { type MakePlanOptions, makePlan } from "./plan.ts";
 export { replay } from "./replay.ts";
 export { type RunOptions, run } from "./run.ts";
