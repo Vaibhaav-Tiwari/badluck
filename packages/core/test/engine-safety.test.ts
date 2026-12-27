@@ -280,6 +280,36 @@ describe("bad input", () => {
     expect(error).toMatchObject({ code: "invalid-plan" });
     expect(error.message).toMatch(message);
   });
+  test.each<[string, object, RegExp]>([
+    ["an unknown kind of fault", { faults: { crashes: { max: 1 } } }, /faults.*"crashes".*crash/],
+    ["a budget that is a number", { faults: { crash: 2 } }, /faults\.crash.*max/],
+    ["a budget without max", { faults: { crash: {} } }, /faults\.crash.*max/],
+    ["no fault budget", { faults: undefined }, /faults/],
+    ["an unknown option", { faults: { crash: { max: 1, restart: [1, 2] } } }, /"restart"/],
+    ["a range backwards", { faults: { pause: { max: 1, duration: [9, 1] } } }, /duration/],
+    ["a missing range", { faults: { delay: { max: 1 } } }, /delay\.by/],
+    ["a window that is a number", { faults: { window: 5 } }, /window/],
+    ["an unknown disk mode", { faults: { crash: { max: 1, disk: ["lost"] } } }, /"lost"/],
+    ["an unknown property", { invariant: { x: () => "bad" } }, /"invariant"/],
+    ["a check that is not a function", { invariants: { x: true } }, /invariants.*"x"/],
+    ["a model that is not one", { model: { step: () => false } }, /model/],
+  ])("%s in a scenario is refused, not ignored", async (_name, parts, message) => {
+    const bad = { ...scenario, ...parts } as AnyScenario;
+    const error = await run(bad, plan()).catch((e) => e);
+    expect(error).toMatchObject({ code: "invalid-scenario" });
+    expect(error.message).toMatch(message);
+  });
+
+  test("a check that returns a promise is an error, not a violation", async () => {
+    const late = async () => true as const;
+    for (const kind of ["invariants", "eventually"]) {
+      const bad = { ...scenario, [kind]: { late } } as unknown as AnyScenario;
+      const error = await run(bad, plan()).catch((e) => e);
+      expect(error).toMatchObject({ code: "scenario-threw" });
+      expect(error.message).toMatch(/"late".*promise/);
+    }
+  });
+
   test("node names must be usable in message keys", async () => {
     const bad = sim({ nodes: { "a>b": () => {} } });
     await expect(run(bad, plan())).rejects.toMatchObject({ code: "invalid-scenario" });

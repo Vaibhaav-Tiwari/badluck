@@ -269,7 +269,7 @@ export class Simulation {
 
   #check(kind: "invariant" | "eventually", checks: [string, Check][]): Violation | null {
     for (const [name, check] of checks) {
-      let result: true | string;
+      let result: unknown;
       try {
         result = check(this.#world);
       } catch (error) {
@@ -279,6 +279,12 @@ export class Simulation {
         });
       }
       if (this.#fatal !== null) throw this.#fatal;
+      if (typeof result === "object" && result !== null && "then" in result) {
+        throw new BadluckError(
+          "scenario-threw",
+          `${kind} "${name}" returned a promise. A check looks at one moment, so it cannot wait.`,
+        );
+      }
       if (result !== true) return this.#violated(kind, name, String(result));
     }
     return null;
