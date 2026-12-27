@@ -1,0 +1,229 @@
+import type { DropReason, Fault, Json, Op, Trace, TraceEvent } from "badluck";
+import type { Edit } from "./edits.ts";
+import type { EventOf, Message } from "./trace-index.ts";
+
+/** Milliseconds, without digits nobody needs. */
+export function formatTime(t: number): string {
+  return `${Number(t.toFixed(3))} ms`;
+}
+
+/** Compact JSON, cut to a length. */
+export function brief(value: Json, limit = 60): string {
+  const text = JSON.stringify(value) ?? "";
+  return text.length <= limit ? text : `${text.slice(0, limit - 1)}…`;
+}
+
+const cut = (text: string, limit = 80) =>
+  text.length <= limit ? text : `${text.slice(0, limit - 1)}…`;
+
+const DROPPED: Record<DropReason, string> = {
+  fault: "is lost on the way",
+  loss: "is lost by chance",
+  partition: "is lost: the network is cut",
+  down: "is lost: nobody is up to receive it",
+  "not-listening": "arrives, but nobody is waiting for it",
+};
+
+const CRASHED = {
+  keep: "the process dies; the disk keeps everything",
+  "lose-unsynced": "the power fails; unsynced data is gone",
+  torn: "the power fails during a write; some unsynced data survives",
+};
+
+/** What an event says about its lane, as the rest of a sentence that starts with the lane's name. */
+export function describeEvent(trace: Trace, event: TraceEvent): string {
+  switch (event.kind) {
+    case "boot":
+      return event.incarnation === 0 ? "starts" : `starts again (life ${event.incarnation + 1})`;
+    case "timer-set":
+      return event.sleep
+        ? `sleeps until ${formatTime(event.fires)}`
+        : `sets a timer that ends at ${formatTime(event.fires)}`;
+    case "timer-fire":
+      return "timer fires";
+    case "send":
+      return `sends ${event.tag} to ${laneName(event.to)}: ${brief(event.msg)}`;
+    case "duplicate":
+      return `${tagOf(event.key)} is put on the wire a second time`;
+    case "drop":
+      return `${tagOf(event.key)} ${DROPPED[event.reason]}`;
+    case "deliver":
+      return `receives ${tagOf(event.key)} from ${laneName(event.from)}`;
+    case "disk":
+      return describeDisk(event);
+    case "disk-done": {
+      const op = event.cause === null ? undefined : trace.events[event.cause];
+      const failed = event.error === null ? "" : `: ${cut(event.error)}`;
+      if (op?.kind !== "disk") return `disk operation ends${failed}`;
+      if (failed) return `${op.op} fails${failed}`;
+      if (op.op === "fsync") return `${op.path} is now on the disk`;
+      if (op.op === "syncDir") return "the directory is now on the disk";
+      return `${op.op}${"path" in op ? ` ${op.path}` : ""} returns`;
+    }
+    case "observe":
+      return `state is now ${brief(event.state)}`;
+    case "log":
+      return `logs "${cut(event.text)}"${event.data === null ? "" : ` ${brief(event.data)}`}`;
+    case "crash":
+      return `crashes: ${CRASHED[event.disk]}`;
+    case "pause":
+      return "freezes";
+    case "resume":
+      return "wakes up and catches up";
+    case "partition":
+      return "the network is cut";
+    case "partition-end":
+      return "the network is whole again";
+    case "clock":
+      return `clock jumps by ${formatTime(event.jump)}${event.drift === 0 ? "" : ` and runs ${percent(event.drift)}`}`;
+    case "heal":
+      return "the world heals: no more bad luck from here on";
+    case "invoke":
+      return `starts ${event.op}: ${brief(event.input)}`;
+    case "respond":
+      return `finishes ${event.op}: ${brief(event.output)}`;
+    case "give-up":
+      return `gives up on ${event.op}: ${cut(event.reason)}`;
+    case "exception":
+      return `throws ${event.name}: ${cut(event.message)}`;
+    case "end":
+      return "the run ends";
+  }
+}
+
+function describeDisk(event: EventOf<"disk">): string {
+  switch (event.op) {
+    case "write":
+      return `writes ${event.path}, not yet synced`;
+    case "append":
+      return `appends to ${event.path}, not yet synced`;
+    case "rename":
+      return `renames ${event.path} to ${event.to}, not yet synced`;
+    case "remove":
+      return `removes ${event.path}, not yet synced`;
+    case "read":
+      return `reads ${event.path}`;
+    case "fsync":
+      return `starts to sync ${event.path}`;
+    case "syncDir":
+      return "starts to sync the directory";
+    case "list":
+      return "lists its files";
+  }
+}
+
+/** The whole sentence, with who it is about. */
+export function sentenceOf(trace: Trace, event: TraceEvent): string {
+  const text = describeEvent(trace, event);
+  return event.node === null
+    ? text.charAt(0).toUpperCase() + text.slice(1)
+    : `${event.node} ${text}`;
+}
+
+/** Things going wrong, as opposed to things happening. */
+export function isTrouble(event: TraceEvent): boolean {
+  switch (event.kind) {
+    case "crash":
+    case "pause":
+    case "partition":
+    case "clock":
+    case "exception":
+      return true;
+    case "drop":
+      return event.reason !== "not-listening";
+    case "duplicate":
+      return true;
+    case "send":
+      return event.faults.length > 0;
+    default:
+      return false;
+  }
+}
+
+/** One misfortune of a plan, as a sentence without a full stop. */
+export function describeFault(fault: Fault): string {
+  switch (fault.kind) {
+    case "crash": {
+      const how = {
+        keep: "process dies",
+        "lose-unsynced": "power fails",
+        torn: "power fails mid-write",
+      }[fault.disk];
+      const then =
+        fault.restartAfter === null
+          ? "and it stays down"
+          : `back after ${formatTime(fault.restartAfter)}`;
+      return `${fault.node}: ${how} at ${formatTime(fault.at)}, ${then}`;
+    }
+    case "pause":
+      return `${fault.node}: freezes at ${formatTime(fault.at)} for ${formatTime(fault.duration)}`;
+    case "partition": {
+      const between = fault.oneWay
+        ? `${fault.oneWay.from.join(", ")} cannot reach ${fault.oneWay.to.join(", ")}`
+        : `network splits into ${(fault.groups ?? []).map((g) => g.join(", ")).join(" and ")}`;
+      return `${between} at ${formatTime(fault.at)} for ${formatTime(fault.duration)}`;
+    }
+    case "clock":
+      return `${fault.node}: clock jumps by ${formatTime(fault.jump)} at ${formatTime(fault.at)}${
+        fault.drift === undefined ? "" : `, then runs ${percent(fault.drift)}`
+      }`;
+    case "drop":
+      return `${describeKey(fault.message)} is lost`;
+    case "delay":
+      return `${describeKey(fault.message)} is ${formatTime(fault.by)} late`;
+    case "duplicate":
+      return `${describeKey(fault.message)} arrives twice${
+        fault.by === undefined ? "" : `, ${formatTime(fault.by)} apart`
+      }`;
+  }
+}
+
+export function describeOp(op: Op): string {
+  return `${op.client}: ${brief(op.input, 40)} at ${formatTime(op.at)}`;
+}
+
+export function describeEdit(edit: Edit, trace: Trace): string {
+  if (edit.kind === "add-fault") return describeFault(edit.fault);
+  if (edit.kind === "remove-fault") {
+    const fault = trace.plan.faults.find((f) => f.id === edit.id);
+    return `without “${fault === undefined ? edit.id : describeFault(fault)}”`;
+  }
+  const op = trace.plan.ops.find((o) => o.id === edit.id);
+  return `without “${op === undefined ? edit.id : describeOp(op)}”`;
+}
+
+/** `n1>n2#copy#3` → `4th copy from n1 to n2`. Keys may come from a file, so anything goes. */
+export function describeKey(key: string): string {
+  const match = /^([^>]+)>([^#]+)#(.*)#(\d+)$/s.exec(key);
+  if (match === null) return `message ${cut(key)}`;
+  const [, from, to, tag, n] = match;
+  const which = n === "0" ? "" : `${ordinal(Number(n) + 1)} `;
+  return `${which}${cut(tag!, 30)} from ${laneName(from!)} to ${laneName(to!)}`;
+}
+
+export function describeOutcome(message: Message): string {
+  const [first] = message.arrivals;
+  const latency = first === undefined ? "" : ` after ${formatTime(first.t - message.t)}`;
+  if (first === undefined || first.outcome === "in-flight") return "still on its way at the end";
+  if (first.outcome === "dropped") return DROPPED[first.reason ?? "fault"];
+  return message.arrivals.length > 1
+    ? `arrives ${message.arrivals.length} times, first${latency}`
+    : `arrives${latency}`;
+}
+
+const laneName = (address: string) => cut(address.split("/", 1)[0] ?? address, 30);
+
+function tagOf(key: string): string {
+  return cut(/#(.*)#\d+$/s.exec(key)?.[1] ?? key, 30);
+}
+
+function percent(drift: number): string {
+  if (drift === 0) return "true";
+  return `${Number((Math.abs(drift) * 100).toFixed(2))}% ${drift > 0 ? "fast" : "slow"}`;
+}
+
+function ordinal(n: number): string {
+  const rest = n % 100;
+  const suffix = rest >= 11 && rest <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${n}${suffix}`;
+}

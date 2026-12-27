@@ -1,0 +1,309 @@
+import { type Exhibit, exhibits } from "@badluck/museum";
+import type { Plan, Trace } from "badluck";
+import { useCallback, useEffect, useState } from "preact/hooks";
+import { museumSources, runMuseum } from "../engine/museum.ts";
+import type { Target } from "../engine/protocol.ts";
+import type { Edit } from "../model/edits.ts";
+import type { CaseFile } from "../model/parse.ts";
+import SAMPLE from "../sample.ts?raw";
+import { Debugger } from "./Debugger.tsx";
+import { Editor } from "./Editor.tsx";
+import { ShareLink } from "./ShareLink.tsx";
+import { Thumbnail } from "./Thumbnail.tsx";
+
+type Loaded = { trace: Trace } | { error: string } | null;
+
+/** Runs a museum program in the sandbox and keeps the result until the arguments change. */
+function useMuseumRun(slug: string, variant: Target["variant"], plan: Plan) {
+  const [result, setResult] = useState<Loaded>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let wanted = true;
+    setResult(null);
+    runMuseum(slug, variant, plan).then(
+      (trace) => wanted && setResult({ trace }),
+      (error: Error) => wanted && setResult({ error: error.message }),
+    );
+    return () => {
+      wanted = false;
+    };
+  }, [slug, variant, plan, attempt]);
+  return [result, useCallback(() => setAttempt((n) => n + 1), [])] as const;
+}
+
+export function LiveRun({
+  slug,
+  variant,
+  plan,
+  autoplay = false,
+  onShow,
+}: {
+  slug: string;
+  variant: Target["variant"];
+  plan: Plan;
+  autoplay?: boolean;
+  onShow?: (trace: Trace) => void;
+}) {
+  const [result, retry] = useMuseumRun(slug, variant, plan);
+  const rerun = useCallback(
+    (trace: Trace, edits: Edit[]) => runMuseum(slug, variant, trace.plan, edits),
+    [slug, variant],
+  );
+  if (result === null) return <p class="loading">Running it now, in your browser…</p>;
+  if ("error" in result) {
+    return (
+      <p class="problem" role="alert">
+        {result.error}{" "}
+        <button type="button" onClick={retry}>
+          Try again
+        </button>
+      </p>
+    );
+  }
+  const { trace } = result;
+  return (
+    <Debugger
+      key={trace.hash}
+      trace={trace}
+      rerun={rerun}
+      autoplay={autoplay}
+      {...(onShow && { onShow })}
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+
+/** The first of these that the museum has opens the home page: several nodes, short, no surprises. */
+const OPENING: string[] = [];
+const opening =
+  OPENING.flatMap((slug) => exhibits.find((e) => e.slug === slug) ?? [])[0] ?? exhibits[0]!;
+
+export function Home() {
+  return (
+    <>
+      <div class="hero">
+        <h1>Bad luck, on demand</h1>
+        <p>
+          Run a distributed system in one process, find the rare schedule that breaks it, shrink it
+          to the few events that matter, and look at every one of them.
+        </p>
+      </div>
+      <section class="live" aria-labelledby="live-title">
+        <h2 id="live-title">
+          <a href={`#/museum/${opening.slug}`}>{opening.title}</a>
+        </h2>
+        <p class="summary">{opening.summary}</p>
+        <LiveRun slug={opening.slug} variant="broken" plan={opening.plan} autoplay />
+      </section>
+      <Museum />
+      <OwnCode />
+    </>
+  );
+}
+
+function Museum() {
+  const rooms = [...new Set(exhibits.map((e) => e.room))];
+  return (
+    <section class="museum" id="museum" aria-labelledby="museum-title">
+      <h2 id="museum-title">The museum</h2>
+      <p class="lead">
+        Real, documented bugs. Each comes with the broken program, the fixed one, and the smallest
+        run that tells them apart.
+      </p>
+      {rooms.map((room) => (
+        <div class="room" key={room}>
+          <h3>{room}</h3>
+          <ul>
+            {exhibits
+              .filter((e) => e.room === room)
+              .map((exhibit) => (
+                <Entry key={exhibit.slug} exhibit={exhibit} />
+              ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Entry({ exhibit }: { exhibit: Exhibit }) {
+  const { slug, title, summary, plan } = exhibit;
+  const [result] = useMuseumRun(slug, "broken", plan);
+  const trace = result !== null && "trace" in result ? result.trace : null;
+  const nodes = Object.keys(exhibit.broken.nodes).length;
+  return (
+    <li>
+      <div>
+        <h4>
+          <a href={`#/museum/${slug}`}>{title}</a>
+        </h4>
+        <p>{summary}</p>
+        <p class="note">
+          {count(nodes, "node")}, {count(plan.faults.length, "misfortune")}
+        </p>
+      </div>
+      <Thumbnail trace={trace} />
+    </li>
+  );
+}
+
+const count = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
+
+function OwnCode() {
+  return (
+    <section class="own" id="use" aria-labelledby="own-title">
+      <div>
+        <h2 id="own-title">On your own code</h2>
+        <p>
+          Write each node as a function that gets everything from its <code>env</code>: messages,
+          time, randomness and the disk. Say what clients do and what must always hold. badluck
+          brings the crashes, lost messages, cut networks and wrong clocks.
+        </p>
+        <p>
+          The program beside this has a bug. It writes the number down but does not sync it, so a
+          power failure makes it count the same number twice.
+        </p>
+        <p>
+          <code>check(scenario)</code> in a test looks for such a failure, shrinks it and tells its
+          story. On the command line, <code>badluck run counter.scenario.ts</code> does the same and
+          saves a case file. Drop that anywhere on this page to look at it. It stays on your
+          computer.
+        </p>
+        <p>
+          It does not run programs that open real sockets or files. And when a search finds nothing,
+          that means nothing was found in that many runs, not that the program is correct.
+        </p>
+        <p>
+          <a href={`#/playground/${opening.slug}`}>Try it here first</a>, with nothing to install.
+        </p>
+      </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: a field set is for forms */}
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrolls sideways on small screens */}
+      <pre tabIndex={0} role="group" aria-label="Example scenario">
+        <code>{SAMPLE.trim()}</code>
+      </pre>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+
+export function ExhibitPage({ exhibit }: { exhibit: Exhibit }) {
+  const [variant, setVariant] = useState<Target["variant"]>("broken");
+  const [plan, setPlan] = useState(exhibit.plan);
+  const { slug } = exhibit;
+  const onShow = useCallback((trace: Trace) => setPlan(trace.plan), []);
+  return (
+    <article class="exhibit">
+      <p class="room-name">
+        <a href="#/museum">The museum</a>, room {exhibit.room}
+      </p>
+      <h1>{exhibit.title}</h1>
+      <p class="summary">{exhibit.summary}</p>
+      <fieldset class="variant">
+        <legend class="sr">Which program to run</legend>
+        {(["broken", "fixed"] as const).map((name) => (
+          <label key={name}>
+            <input
+              type="radio"
+              name="variant"
+              checked={variant === name}
+              onChange={() => setVariant(name)}
+            />{" "}
+            The {name} program
+          </label>
+        ))}
+      </fieldset>
+      <LiveRun key={slug} slug={slug} variant={variant} plan={exhibit.plan} onShow={onShow} />
+      <ShareLink shared={{ exhibit: slug, variant, plan, files: {} }} />
+      <div class="story">
+        <h2>What happened</h2>
+        {exhibit.story.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
+        <h2>Sources</h2>
+        <ul class="sources">
+          {exhibit.sources.map((source) => (
+            <li key={source.url}>
+              <a href={safeUrl(source.url)} rel="noreferrer">
+                {source.title}
+              </a>
+              <p>{source.note}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Fix slug={slug} />
+    </article>
+  );
+}
+
+const safeUrl = (url: string) => (/^https?:\/\//.test(url) ? url : "#/");
+
+function Fix({ slug }: { slug: string }) {
+  const [code, setCode] = useState<{ broken: string; fixed: string } | null>(null);
+  useEffect(() => {
+    let wanted = true;
+    museumSources().then((all) => {
+      const broken = all[`exhibits/${slug}/broken.ts`];
+      const fixed = all[`exhibits/${slug}/fixed.ts`];
+      if (wanted && broken !== undefined && fixed !== undefined) setCode({ broken, fixed });
+    });
+    return () => {
+      wanted = false;
+    };
+  }, [slug]);
+  if (code === null) return null;
+  return (
+    <section class="fix">
+      <h2>The fix</h2>
+      <p>
+        Struck out is the broken program, underlined what replaced it.{" "}
+        <a href={`#/playground/${slug}`}>Change the code and run it</a>
+      </p>
+      <Editor
+        name={slug}
+        label="The fixed program, compared with the broken one"
+        value={code.fixed}
+        against={code.broken}
+        onChange={null}
+      />
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+
+/** A file somebody opened. Nothing in it is executed; only programs of the museum can be rerun. */
+export function CasePage({ file, name }: { file: CaseFile; name: string }) {
+  const exhibit = exhibits.find((e) => e.slug === file.scenario || e.broken.name === file.scenario);
+  const { trace, plan, scenario } = file;
+  if (trace === null && exhibit === undefined) {
+    return (
+      <article class="exhibit">
+        <h1>{name}</h1>
+        <p class="problem" role="alert">
+          This file holds a plan for “{scenario}” but no recorded run, and the code to run it is not
+          here. Save the case with its trace, or open it on the command line.
+        </p>
+      </article>
+    );
+  }
+  return (
+    <article class="exhibit">
+      <h1>{name}</h1>
+      <p class="summary">A run of “{scenario}”. The file was read on this page and sent nowhere.</p>
+      {trace === null ? (
+        <LiveRun slug={exhibit!.slug} variant="broken" plan={plan} />
+      ) : (
+        <Debugger
+          key={trace.hash}
+          trace={trace}
+          rerun={null}
+          noRerun="A case file holds what happened, not the program, so there is nothing to run again here. Use the command line, where the code is."
+        />
+      )}
+    </article>
+  );
+}
