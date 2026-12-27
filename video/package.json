@@ -9,6 +9,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "film": "node scripts/render.ts",
     "frames": "node scripts/frames.ts",
+    "hero": "node scripts/hero.ts",
+    "site": "node scripts/site.ts",
     "palette": "node scripts/palette.ts"
   },
   "dependencies": {

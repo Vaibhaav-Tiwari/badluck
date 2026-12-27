@@ -9,6 +9,8 @@ pnpm --filter @badluck/film film --draft    # half the size, 20 fps
 pnpm --filter @badluck/film dev             # play it in a browser, frame by frame
 pnpm --filter @badluck/film frames 58.9 64  # single frames, at these beats
 pnpm --filter @badluck/film palette         # contrast and colour blindness
+pnpm --filter @badluck/film hero            # the loop at the top of the README, docs/hero.gif
+pnpm --filter @badluck/film site            # the README's pictures of the published website
 ```
 
 It needs `ffmpeg` with libx264 on the PATH, and the Chromium of Playwright
