@@ -2,7 +2,13 @@ export { laneOf } from "./address.ts";
 export { diskAt } from "./disk-at.ts";
 export type { DiskFile } from "./disk-image.ts";
 export { BadluckError, type ErrorCode, Indeterminate, RequestTimeout } from "./errors.ts";
-export { type Explanation, type ExplanationStep, explain } from "./explain.ts";
+export {
+  describeFault,
+  type ExplainOptions,
+  type Explanation,
+  type ExplanationStep,
+  explain,
+} from "./explain.ts";
 export type { Json } from "./json.ts";
 export {
   checkLinearizability,
@@ -16,4 +22,4 @@ export { type RunOptions, run } from "./run.ts";
 export { type AbortSignalLike, type Progress, type SearchOptions, search } from "./search.ts";
 export { type Removal, type ShrinkOptions, type ShrinkStep, shrink } from "./shrink.ts";
 export type * from "./types.ts";
-export { type PlanEdit, whatIf } from "./what-if.ts";
+export { editPlan, type PlanEdit, whatIf } from "./what-if.ts";
