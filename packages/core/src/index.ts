@@ -1,4 +1,11 @@
 export { laneOf } from "./address.ts";
+export {
+  type CheckOptions,
+  type CheckResult,
+  check,
+  describeOp,
+  ViolationError,
+} from "./check.ts";
 export { diskAt } from "./disk-at.ts";
 export type { DiskFile } from "./disk-image.ts";
 export { BadluckError, type ErrorCode, Indeterminate, RequestTimeout } from "./errors.ts";
