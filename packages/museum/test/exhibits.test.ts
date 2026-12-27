@@ -1,5 +1,5 @@
 import { readdirSync } from "node:fs";
-import { makePlan, replay, run } from "badluck";
+import { makePlan, replay, run, type ShrinkStep, shrink } from "badluck";
 import { describe, expect, test } from "vitest";
 import { exhibits } from "../src/index.ts";
 
@@ -30,6 +30,14 @@ describe.each(exhibits)("$slug", (exhibit) => {
       const smaller = { ...plan, faults: without(plan.faults), ops: without(plan.ops) };
       expect((await run(broken, smaller)).violation, `without ${id}`).toBe(null);
     }
+  });
+
+  test("the shrinker cannot make the pinned plan smaller", async () => {
+    let last: ShrinkStep | undefined;
+    for await (const step of shrink(broken, await run(broken, plan))) last = step;
+    expect(last).toMatchObject({ phase: "done", oneMinimal: true, trace: { violation } });
+    expect(last?.trace.plan.faults).toHaveLength(plan.faults.length);
+    expect(last?.trace.plan.ops).toHaveLength(plan.ops.length);
   });
 
   test(
