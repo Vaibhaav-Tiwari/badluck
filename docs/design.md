@@ -6,7 +6,7 @@ Date: 2026-12-27. Status: approved for build. The project owner delegated produc
 
 ## Why
 
-Distributed bugs need a rare coincidence: a crash between two writes, a delayed packet, a clock jump. Tests rarely hit the coincidence, and when production does, it cannot be reproduced. Deterministic simulation testing (FoundationDB, TigerBeetle, Antithesis) fixes that, but in TypeScript there is no maintained tool that covers disks, clocks, history checking and explanation. The nearest prior art is `chronos` (archived: network faults, seeds, trace viewer), `determined` (task scheduling) and `oddity` (visual debugger, old). Credit them in the docs; do not claim to be first at anything.
+Distributed bugs need a rare coincidence: a crash between two writes, a delayed packet, a clock jump. Tests rarely hit the coincidence, and when production does, it cannot be reproduced. Deterministic simulation testing (FoundationDB, TigerBeetle, Antithesis) fixes that, but in TypeScript we know of no tool that covers disks, clocks, history checking and explanation together. The nearest prior art is `chronos` (network faults, seeds, trace viewer, shrinking of fault settings), `determined` (task scheduling) and `oddity` (visual debugger, old). Credit them in the docs; do not claim to be first at anything.
 
 What makes badluck worth a stranger's attention:
 

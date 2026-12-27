@@ -57,8 +57,9 @@ What it takes. Without any one of these it does not happen.
 ```
 
 Time goes down. An arrow is a message at the moment it arrives, or is lost if it ends in `✗`. A dotted
-line is a paused node, and no line one that is down. In long runs the diagram shows the 40 rows that
-matter most and says how many it left out. "Without any one of these..." is printed only if that was
+line is a paused node, and no line one that is down. In long runs the diagram shows about 40 rows, those that
+matter most and what surrounds them, and says how many it left out. If your code threw, the violation says where:
+"thrown at" with file, line and column. "Without any one of these..." is printed only if that was
 tried for each part.
 
 ## Case files
