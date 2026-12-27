@@ -7,10 +7,48 @@ export function formatTime(t: number): string {
   return `${Number(t.toFixed(3))} ms`;
 }
 
-/** Compact JSON, cut to a length. */
+/** A value as people would write it down, cut to a length: `role: lock, queue: [a, b]`. */
 export function brief(value: Json, limit = 60): string {
-  const text = JSON.stringify(value) ?? "";
-  return text.length <= limit ? text : `${text.slice(0, limit - 1)}…`;
+  const entries = isRecord(value) ? Object.entries(value) : [];
+  return cut(entries.length > 0 ? fields(entries) : plain(value), limit);
+}
+
+const isRecord = (value: Json): value is { [key: string]: Json } =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const fields = (entries: [string, Json][]) =>
+  entries.map(([key, value]) => `${key}: ${plain(value)}`).join(", ");
+
+function plain(value: Json): string {
+  if (Array.isArray(value)) return `[${value.map(plain).join(", ")}]`;
+  if (isRecord(value)) return `{${fields(Object.entries(value))}}`;
+  // Quotes stay where the text could be taken for something else, such as "1" or "null".
+  if (typeof value === "string" && /^[\p{L}_][\p{L}\p{N}_ .'@/-]*$/u.test(value)) {
+    if (!/^(null|true|false)$/.test(value) && value === value.trim()) return value;
+  }
+  return JSON.stringify(value) ?? "";
+}
+
+/** The contents of a message whose type has been said already. */
+function contents(tag: string, msg: Json): string {
+  if (!isRecord(msg) || msg.type !== tag) return ` (${brief(msg)})`;
+  const { type: _, ...rest } = msg;
+  return Object.keys(rest).length === 0 ? "" : ` (${brief(rest)})`;
+}
+
+/** Requests that never got an answer, as a sentence. Checks may well hold without one. */
+export function unanswered({ history }: Trace): string {
+  const open = history.filter(({ status }) => status !== "ok");
+  if (open.length === 0) return "";
+  if (open.length > 3) return `${open.length} of ${history.length} requests got no answer.`;
+  const names = open.map(({ client, op }) => `${client}'s ${op}`);
+  return `${names.join(" and ")} got no answer.`;
+}
+
+/** How a run without a violation ended, in one line. */
+export function noCheckFailed(trace: Trace): string {
+  const open = unanswered(trace);
+  return open === "" ? "no check failed" : `no check failed, but ${open.slice(0, -1)}`;
 }
 
 const cut = (text: string, limit = 80) =>
@@ -42,7 +80,7 @@ export function describeEvent(trace: Trace, event: TraceEvent): string {
     case "timer-fire":
       return "timer fires";
     case "send":
-      return `sends ${event.tag} to ${laneName(event.to)}: ${brief(event.msg)}`;
+      return `sends ${event.tag} to ${laneName(event.to)}${contents(event.tag, event.msg)}`;
     case "duplicate":
       return `${tagOf(event.key)} is put on the wire a second time`;
     case "drop":
@@ -61,7 +99,7 @@ export function describeEvent(trace: Trace, event: TraceEvent): string {
       return `${op.op}${"path" in op ? ` ${op.path}` : ""} returns`;
     }
     case "observe":
-      return `state is now ${brief(event.state)}`;
+      return `now has ${brief(event.state)}`;
     case "log":
       return `logs "${cut(event.text)}"${event.data === null ? "" : ` ${brief(event.data)}`}`;
     case "crash":

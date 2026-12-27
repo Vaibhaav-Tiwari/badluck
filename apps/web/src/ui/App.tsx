@@ -4,7 +4,7 @@ import { type CaseFile, LIMITS, parseCase } from "../model/parse.ts";
 import { decodeShare, type Shared } from "../model/share.ts";
 import { setTheme, storedTheme, type Theme } from "./hooks.ts";
 import { Playground } from "./Playground.tsx";
-import { CasePage, ExhibitPage, Home } from "./pages.tsx";
+import { CasePage, ExhibitPage, Home, opening } from "./pages.tsx";
 
 type Opened = { file: CaseFile; name: string };
 
@@ -89,7 +89,7 @@ export function App() {
       <button type="button" class="skip" onClick={() => main.current?.focus()}>
         Skip to the content
       </button>
-      <header class="top">
+      <header class="stock top" data-room={roomOf(page!, argument)}>
         <a class="wordmark" href="#/">
           <svg viewBox="0 0 34 20" aria-hidden="true">
             <path d="M0 10h9M25 10h9" />
@@ -141,6 +141,14 @@ export function App() {
       {dragging && <div class="drop">Drop a case file to open it. It stays on this computer.</div>}
     </>
   );
+}
+
+/** The museum room whose paper the top of a page is on, if any. */
+function roomOf(page: string, argument: string): string | undefined {
+  if (page === "museum" && argument !== "") {
+    return exhibits.find((e) => e.slug === argument)?.room;
+  }
+  return ["", "museum", "use"].includes(page) ? opening.room : undefined;
 }
 
 function Page({

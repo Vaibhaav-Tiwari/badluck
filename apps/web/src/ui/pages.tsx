@@ -75,23 +75,25 @@ export function LiveRun({
 // ---------------------------------------------------------------------------------------------
 
 /** Opens the home page: several nodes, short, and easy to follow. */
-const opening = exhibits.find(({ slug }) => slug === "lock-without-fencing") ?? exhibits[0]!;
+export const opening = exhibits.find(({ slug }) => slug === "lock-without-fencing") ?? exhibits[0]!;
 
 export function Home() {
   return (
     <>
-      <div class="hero">
+      <div class="stock hero" data-room={opening.room}>
         <h1>Bad luck, on demand</h1>
         <p>
           Run a distributed system in one process, find the rare schedule that breaks it, shrink it
           to the few events that matter, and look at every one of them.
         </p>
       </div>
-      <section class="live" aria-labelledby="live-title">
-        <h2 id="live-title">
-          <a href={`#/museum/${opening.slug}`}>{opening.title}</a>
-        </h2>
-        <p class="summary">{opening.summary}</p>
+      <section class="live" data-room={opening.room} aria-labelledby="live-title">
+        <div class="stock live-head">
+          <h2 id="live-title">
+            <a href={`#/museum/${opening.slug}`}>{opening.title}</a>
+          </h2>
+          <p class="summary">{opening.summary}</p>
+        </div>
         <LiveRun slug={opening.slug} variant="broken" plan={opening.plan} autoplay />
       </section>
       <Museum />
@@ -106,11 +108,11 @@ function Museum() {
     <section class="museum" id="museum" aria-labelledby="museum-title">
       <h2 id="museum-title">The museum</h2>
       <p class="lead">
-        Real, documented bugs. Each comes with the broken program, the fixed one, and the smallest
-        run that tells them apart.
+        Real, documented bugs, one room for each kind of trouble. Open one and watch it go wrong,
+        then change a message, or the code, and see whether it still does.
       </p>
       {rooms.map((room) => (
-        <div class="room" key={room}>
+        <div class="stock room" data-room={room} key={room}>
           <h3>{room}</h3>
           <ul>
             {exhibits
@@ -132,16 +134,14 @@ function Entry({ exhibit }: { exhibit: Exhibit }) {
   const nodes = Object.keys(exhibit.broken.nodes).length;
   return (
     <li>
-      <div>
-        <h4>
-          <a href={`#/museum/${slug}`}>{title}</a>
-        </h4>
-        <p>{summary}</p>
-        <p class="note">
-          {count(nodes, "node")}, {count(plan.faults.length, "misfortune")}, {difficulty} to follow
-        </p>
-      </div>
       <Thumbnail trace={trace} />
+      <h4>
+        <a href={`#/museum/${slug}`}>{title}</a>
+      </h4>
+      <p>{summary}</p>
+      <p class="note">
+        {count(nodes, "node")}, {count(plan.faults.length, "misfortune")}, {difficulty} to follow
+      </p>
     </li>
   );
 }
@@ -193,75 +193,87 @@ export function ExhibitPage({ exhibit }: { exhibit: Exhibit }) {
   const { slug, lookAt, simplifications, odds } = exhibit;
   const onShow = useCallback((trace: Trace) => setPlan(trace.plan), []);
   return (
-    <article class="exhibit">
-      <p class="room-name">
-        <a href="#/museum">The museum</a>, room {exhibit.room}
-      </p>
-      <h1>{exhibit.title}</h1>
-      <p class="summary">{exhibit.summary}</p>
-      <fieldset class="variant">
-        <legend class="sr">Which program to run</legend>
-        {(["broken", "fixed"] as const).map((name) => (
-          <label key={name}>
-            <input
-              type="radio"
-              name="variant"
-              checked={variant === name}
-              onChange={() => setVariant(name)}
-            />{" "}
-            The {name} program
-          </label>
-        ))}
-      </fieldset>
+    <article class="exhibit" data-room={exhibit.room}>
+      <header class="stock">
+        <p class="room-name">
+          <a href="#/museum">The museum</a>, room {exhibit.room}
+        </p>
+        <h1>{exhibit.title}</h1>
+        <p class="summary">{exhibit.summary}</p>
+        <fieldset class="variant">
+          <legend class="sr">Which program to run</legend>
+          {(["broken", "fixed"] as const).map((name) => (
+            <label key={name}>
+              <input
+                type="radio"
+                name="variant"
+                checked={variant === name}
+                onChange={() => setVariant(name)}
+              />{" "}
+              The {name} program
+            </label>
+          ))}
+        </fieldset>
+      </header>
       <LiveRun key={slug} slug={slug} variant={variant} plan={exhibit.plan} onShow={onShow} />
       <ShareLink shared={{ exhibit: slug, variant, plan, files: {} }} />
-      <div class="story">
-        {lookAt.length > 0 && (
-          <>
-            <h2>What to look for</h2>
-            <ol>
-              {lookAt.map((sentence) => (
-                <li key={sentence}>{sentence}</li>
-              ))}
-            </ol>
-          </>
-        )}
-        <h2>What happened</h2>
-        {exhibit.story.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
-        ))}
-        {odds !== undefined && (
-          <p>
-            Of {odds.runs.toLocaleString("en")} random plans, {odds.failures.toLocaleString("en")}{" "}
-            broke it this way.
-          </p>
-        )}
+      <div class="beside">
+        <div class="story">
+          {lookAt.length > 0 && (
+            <>
+              <h2>What to look for</h2>
+              <ol>
+                {lookAt.map((sentence) => (
+                  <li key={sentence}>{withCode(sentence)}</li>
+                ))}
+              </ol>
+            </>
+          )}
+          <h2>What happened</h2>
+          {exhibit.story.map((paragraph) => (
+            <p key={paragraph}>{withCode(paragraph)}</p>
+          ))}
+          {odds !== undefined && (
+            <p>
+              Of {odds.runs.toLocaleString("en")} random plans, {odds.failures.toLocaleString("en")}{" "}
+              broke it this way.
+            </p>
+          )}
+        </div>
+        <Fix exhibit={exhibit} />
+      </div>
+      <div class="beside even">
         {simplifications.length > 0 && (
-          <>
+          <div class="story">
             <h2>What was left out</h2>
             <ul>
               {simplifications.map((sentence) => (
-                <li key={sentence}>{sentence}</li>
+                <li key={sentence}>{withCode(sentence)}</li>
               ))}
             </ul>
-          </>
+          </div>
         )}
-        <h2>Sources</h2>
-        <ul class="sources">
-          {exhibit.sources.map((source) => (
-            <li key={source.url}>
-              <a href={safeUrl(source.url)} rel="noreferrer">
-                {source.title}
-              </a>
-              <p>{source.note}</p>
-            </li>
-          ))}
-        </ul>
+        <div class="story">
+          <h2>Sources</h2>
+          <ul class="sources">
+            {exhibit.sources.map((source) => (
+              <li key={source.url}>
+                <a href={safeUrl(source.url)} rel="noreferrer">
+                  {source.title}
+                </a>
+                <p>{withCode(source.note)}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
-      <Fix exhibit={exhibit} />
     </article>
   );
 }
+
+/** Names between backticks, as in the command line's version of the story, are code. */
+const withCode = (text: string) =>
+  text.split("`").map((part, i) => (i % 2 === 1 ? <code key={part}>{part}</code> : part));
 
 const safeUrl = (url: string) => (/^https?:\/\//.test(url) ? url : "#/");
 
@@ -302,9 +314,13 @@ export function CasePage({ file, name }: { file: CaseFile; name: string }) {
     );
   }
   return (
-    <article class="exhibit">
-      <h1>{name}</h1>
-      <p class="summary">A run of “{scenario}”. The file was read on this page and sent nowhere.</p>
+    <article class="exhibit" data-room={exhibit?.room}>
+      <header class="stock">
+        <h1>{name}</h1>
+        <p class="summary">
+          A run of “{scenario}”. The file was read on this page and sent nowhere.
+        </p>
+      </header>
       {trace === null ? (
         <LiveRun slug={exhibit!.slug} variant="broken" plan={plan} />
       ) : (

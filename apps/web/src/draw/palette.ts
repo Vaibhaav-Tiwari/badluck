@@ -8,8 +8,9 @@ export interface Palette {
   font: string;
 }
 
-export function readPalette(): Palette {
-  const style = getComputedStyle(document.documentElement);
+/** As they are at an element: each room of the museum has paper of its own. */
+export function readPalette(at: Element = document.documentElement): Palette {
+  const style = getComputedStyle(at);
   const get = (name: string) => style.getPropertyValue(name).trim();
   return {
     paper: get("--paper"),

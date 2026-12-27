@@ -98,7 +98,7 @@ export function KeyMap({ onClose }: { onClose: () => void }) {
 
 function Sign({ shape, trouble }: { shape: GlyphShape; trouble: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const palette = usePalette();
+  const palette = usePalette(canvas);
   useLayoutEffect(() => {
     const ctx = prepare(canvas.current!, 24, 22);
     if (ctx === null) return;

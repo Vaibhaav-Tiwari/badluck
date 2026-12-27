@@ -1,7 +1,14 @@
 import type { Trace } from "badluck";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { causalPast } from "../model/causality.ts";
-import { describeEdit, formatTime, isTrouble, sentenceOf } from "../model/describe.ts";
+import {
+  describeEdit,
+  formatTime,
+  isTrouble,
+  noCheckFailed,
+  sentenceOf,
+  unanswered,
+} from "../model/describe.ts";
 import type { Edit } from "../model/edits.ts";
 import {
   type Action,
@@ -184,116 +191,122 @@ export function Debugger({ trace, rerun, noRerun, autoplay = false, onShow }: De
       data-cursor={cursor}
       data-side={active}
     >
-      {branch === null ? (
-        <Verdict trace={shown} onFind={() => act({ type: "goto", event: last, past: true })} />
-      ) : (
-        <div class="compare-head" key="compare-head">
-          <h2>What if: {branch.edits.map((e) => describeEdit(e, trace)).join("; ")}</h2>
-          <p>
-            {branch.divergence === null
-              ? "It made no difference: both runs are the same, event for event."
-              : `The runs part at ${formatTime(partingTime(session, branch.divergence))}. A broken line marks the place.`}
-          </p>
-          <button type="button" class="close-branch" onClick={close}>
-            Close what-if
-          </button>
-        </div>
-      )}
-
-      {/* biome-ignore lint/a11y/useSemanticElements: a field set is for forms */}
-      <div
-        key="diagrams"
-        class="diagrams"
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys move through events here
-        tabIndex={0}
-        role="group"
-        aria-label="Space-time diagram. Arrow keys move through events, question mark lists all keys. The event list below says the same in words."
-      >
-        {(branch === null ? (["original"] as const) : (["original", "branch"] as const)).map(
-          (side) => (
-            <div key={side} class="pane" data-active={active === side}>
-              {branch !== null && (
-                <PaneHead
-                  title={side === "original" ? "As it happened" : "What if"}
-                  trace={recordingOf(session, side).trace}
-                  active={active === side}
-                  onActivate={() => act({ type: "activate", side })}
-                />
-              )}
-              <Diagram session={session} side={side} dispatch={act} compact={branch !== null} />
-            </div>
-          ),
+      <div class="stock" key="stock">
+        {branch === null ? (
+          <Verdict trace={shown} onFind={() => act({ type: "goto", event: last, past: true })} />
+        ) : (
+          <div class="compare-head" key="compare-head">
+            <h2>What if: {branch.edits.map((e) => describeEdit(e, trace)).join("; ")}</h2>
+            <p>
+              {branch.divergence === null
+                ? "It made no difference: both runs are the same, event for event."
+                : `The runs part at ${formatTime(partingTime(session, branch.divergence))}. A broken line marks the place.`}
+            </p>
+            <button type="button" class="close-branch" onClick={close}>
+              Close what-if
+            </button>
+          </div>
         )}
-      </div>
-      <Overview session={session} dispatch={act} />
 
-      <div class="transport">
-        <div class="buttons">
-          <IconButton label="First event" onClick={() => goto(0)} path="M5 4v12M16 4l-8 6 8 6z" />
-          <IconButton
-            label="Previous event"
-            onClick={() => goto(cursor - 1)}
-            path="M14 4l-8 6 8 6z"
-          />
-          <IconButton
-            label={playing ? "Pause" : "Play"}
-            onClick={togglePlay}
-            path={playing ? "M7 4v12M13 4v12" : "M6 3l11 7-11 7z"}
-          />
-          <IconButton label="Next event" onClick={() => goto(cursor + 1)} path="M6 4l8 6-8 6z" />
-          <IconButton label="Last event" onClick={() => goto(last)} path="M15 4v12M4 4l8 6-8 6z" />
+        {/* biome-ignore lint/a11y/useSemanticElements: a field set is for forms */}
+        <div
+          key="diagrams"
+          class="diagrams"
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys move through events here
+          tabIndex={0}
+          role="group"
+          aria-label="Space-time diagram. Arrow keys move through events, question mark lists all keys. The event list below says the same in words."
+        >
+          {(branch === null ? (["original"] as const) : (["original", "branch"] as const)).map(
+            (side) => (
+              <div key={side} class="pane" data-active={active === side}>
+                {branch !== null && (
+                  <PaneHead
+                    title={side === "original" ? "As it happened" : "What if"}
+                    trace={recordingOf(session, side).trace}
+                    active={active === side}
+                    onActivate={() => act({ type: "activate", side })}
+                  />
+                )}
+                <Diagram session={session} side={side} dispatch={act} compact={branch !== null} />
+              </div>
+            ),
+          )}
         </div>
-        <input
-          type="range"
-          class="scrub"
-          min="0"
-          max={last}
-          step="1"
-          value={cursor}
-          aria-label="Event"
-          aria-valuetext={`${cursor + 1} of ${last + 1}, ${formatTime(event.t)}: ${sentence}`}
-          onInput={(e) => act({ type: "goto", event: e.currentTarget.valueAsNumber })}
-        />
-        <div class="buttons">
-          <IconButton label="Zoom out" onClick={() => zoom(1 / 1.6)} path="M4 10h12" />
-          <IconButton label="Zoom in" onClick={() => zoom(1.6)} path="M4 10h12M10 4v12" />
-          <IconButton
-            label="Show the whole run"
-            onClick={() => act({ type: "fit" })}
-            path="M3 5v10M17 5v10M5 10h10M8 7l-3 3 3 3M12 7l3 3-3 3"
-          />
-        </div>
-      </div>
+        <Overview session={session} dispatch={act} />
 
-      <div class="reading">
-        <p class="now" data-trouble={isTrouble(event)}>
-          <span class="figure">{formatTime(event.t)}</span> <span>{sentence}</span>
-        </p>
-        <p class="sr" aria-live={playing ? "off" : "polite"}>
-          {playing ? "" : `${formatTime(event.t)}: ${sentence}`}
-        </p>
-        <div class="options">
-          <label>
-            <input
-              type="checkbox"
-              checked={session.past}
-              onChange={(e) => act({ type: "past", on: e.currentTarget.checked })}
-            />{" "}
-            Only what led here
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={mode === "true"}
-              onChange={(e) =>
-                act({ type: "mode", mode: e.currentTarget.checked ? "true" : "even" })
-              }
-            />{" "}
-            Time to scale
-          </label>
-          <button type="button" class="link" onClick={() => setKeysShown(true)}>
-            Keys and signs
-          </button>
+        <div class="transport">
+          <div class="buttons">
+            <IconButton label="First event" onClick={() => goto(0)} path="M5 4v12M16 4l-8 6 8 6z" />
+            <IconButton
+              label="Previous event"
+              onClick={() => goto(cursor - 1)}
+              path="M14 4l-8 6 8 6z"
+            />
+            <IconButton
+              label={playing ? "Pause" : "Play"}
+              onClick={togglePlay}
+              path={playing ? "M7 4v12M13 4v12" : "M6 3l11 7-11 7z"}
+            />
+            <IconButton label="Next event" onClick={() => goto(cursor + 1)} path="M6 4l8 6-8 6z" />
+            <IconButton
+              label="Last event"
+              onClick={() => goto(last)}
+              path="M15 4v12M4 4l8 6-8 6z"
+            />
+          </div>
+          <input
+            type="range"
+            class="scrub"
+            min="0"
+            max={last}
+            step="1"
+            value={cursor}
+            aria-label="Event"
+            aria-valuetext={`${cursor + 1} of ${last + 1}, ${formatTime(event.t)}: ${sentence}`}
+            onInput={(e) => act({ type: "goto", event: e.currentTarget.valueAsNumber })}
+          />
+          <div class="buttons">
+            <IconButton label="Zoom out" onClick={() => zoom(1 / 1.6)} path="M4 10h12" />
+            <IconButton label="Zoom in" onClick={() => zoom(1.6)} path="M4 10h12M10 4v12" />
+            <IconButton
+              label="Show the whole run"
+              onClick={() => act({ type: "fit" })}
+              path="M3 5v10M17 5v10M5 10h10M8 7l-3 3 3 3M12 7l3 3-3 3"
+            />
+          </div>
+        </div>
+
+        <div class="reading">
+          <p class="now" data-trouble={isTrouble(event)}>
+            <span class="figure">{formatTime(event.t)}</span> <span>{sentence}</span>
+          </p>
+          <p class="sr" aria-live={playing ? "off" : "polite"}>
+            {playing ? "" : `${formatTime(event.t)}: ${sentence}`}
+          </p>
+          <div class="options">
+            <label>
+              <input
+                type="checkbox"
+                checked={session.past}
+                onChange={(e) => act({ type: "past", on: e.currentTarget.checked })}
+              />{" "}
+              Only what led here
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={mode === "true"}
+                onChange={(e) =>
+                  act({ type: "mode", mode: e.currentTarget.checked ? "true" : "even" })
+                }
+              />{" "}
+              Time to scale
+            </label>
+            <button type="button" class="link" onClick={() => setKeysShown(true)}>
+              Keys and signs
+            </button>
+          </div>
         </div>
       </div>
 
@@ -343,11 +356,12 @@ function Verdict({ trace, onFind }: { trace: Trace; onFind: () => void }) {
   if (violation === null) {
     return (
       <div class="verdict" data-broken="false">
-        <h2>Nothing went wrong in this run</h2>
+        <h2>No check failed in this run</h2>
         <p>
           {trace.stats.linearizability === "unknown"
             ? "Except that the client history was too hard to judge, so this is not a pass."
-            : `Every check held for ${formatTime(trace.stats.time)}. Other runs may differ.`}
+            : `Every check held for ${formatTime(trace.stats.time)}. Other runs may differ.`}{" "}
+          {unanswered(trace)}
         </p>
       </div>
     );
@@ -390,7 +404,7 @@ function PaneHead({
       </button>{" "}
       <span>
         {violation === null
-          ? "nothing went wrong"
+          ? noCheckFailed(trace)
           : `broken after ${formatTime(violation.t)}: ${violation.message}`}
       </span>
     </p>

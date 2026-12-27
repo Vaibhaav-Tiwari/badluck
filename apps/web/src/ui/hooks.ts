@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import type { RefObject } from "preact";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { type Palette, readPalette } from "../draw/palette.ts";
 
 /** Width of an element, following every change. 0 until it is known. */
@@ -46,10 +47,11 @@ export function setTheme(theme: Theme): void {
 }
 
 /** The canvas cannot use the style sheet's colours by itself. */
-export function usePalette(): Palette {
-  const [palette, setPalette] = useState(readPalette);
-  useEffect(() => {
-    const update = () => setPalette(readPalette());
+export function usePalette(canvas: RefObject<Element | null>): Palette {
+  const [palette, setPalette] = useState(() => readPalette());
+  useLayoutEffect(() => {
+    const update = () => setPalette(readPalette(canvas.current ?? undefined));
+    update();
     const dark = window.matchMedia("(prefers-color-scheme: dark)");
     dark.addEventListener("change", update);
     changed.addEventListener("change", update);
@@ -59,6 +61,6 @@ export function usePalette(): Palette {
       dark.removeEventListener("change", update);
       changed.removeEventListener("change", update);
     };
-  }, []);
+  }, [canvas]);
   return palette;
 }

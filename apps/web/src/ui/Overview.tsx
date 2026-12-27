@@ -15,9 +15,9 @@ export function Overview({
   const { index, scales } = recordingOf(session);
   const { mode, view } = session;
   const total = widthOf(session);
-  const palette = usePalette();
   const [ref, width] = useWidth();
   const canvas = useRef<HTMLCanvasElement>(null);
+  const palette = usePalette(canvas);
   const laneHeight = 8;
   const scene = useMemo(() => {
     const all = { from: 0, span: total };

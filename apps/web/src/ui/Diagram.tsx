@@ -29,10 +29,10 @@ export function Diagram({ session, side, dispatch, compact }: Props) {
   const active = session.active === side;
   const cursor = session.cursor[side];
   const scale = recording.scales[mode];
-  const palette = usePalette();
   const [ref, width] = useWidth();
   const base = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
+  const palette = usePalette(base);
   const [hover, setHover] = useState<{ event: number; x: number; y: number } | null>(null);
 
   const narrow = width < 560;

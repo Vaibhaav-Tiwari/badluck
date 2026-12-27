@@ -167,7 +167,7 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
   const other = tab === "broken.ts" ? "fixed.ts" : tab === "fixed.ts" ? "broken.ts" : null;
 
   return (
-    <article class="playground">
+    <article class="playground" data-room={exhibit.room}>
       <h1>Playground</h1>
       <label class="pick">
         Exhibit{" "}

@@ -2,11 +2,14 @@ import { editPlan, type Fault, type Json, makePlan, type Plan, run, type Trace }
 import * as fc from "fast-check";
 import { beforeAll, describe, expect, test } from "vitest";
 import {
+  brief,
   describeEvent,
   describeFault,
   describeKey,
   describeOutcome,
   formatTime,
+  noCheckFailed,
+  unanswered,
 } from "../src/model/describe.ts";
 import { firstDivergence } from "../src/model/divergence.ts";
 import { addFault, hasHealed, justAfter } from "../src/model/edits.ts";
@@ -23,6 +26,63 @@ beforeAll(async () => {
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 // Through JSON, because that is where states come from: no -0 and no undefined.
 const json = () => fc.jsonValue({ maxDepth: 4 }).map((value) => copy(value) as Json);
+
+describe("values in a sentence", () => {
+  test.each<[Json, string]>([
+    [{ role: "lock", lease: 2, holder: null }, "role: lock, lease: 2, holder: null"],
+    [{ jobs: { 1: "holds lease 1" }, queue: [] }, "jobs: {1: holds lease 1}, queue: []"],
+    [["a", { b: true }], "[a, {b: true}]"],
+    // Quotes stay where the text could be read as something else.
+    [
+      { a: "1", b: "null", c: "", d: "x, y: 2", e: " z" },
+      'a: "1", b: "null", c: "", d: "x, y: 2", e: " z"',
+    ],
+    [{}, "{}"],
+    [null, "null"],
+  ])("%j", (value, text) => {
+    expect(brief(value)).toBe(text);
+  });
+  test("different simple values never look the same", () => {
+    const simple = fc.oneof(fc.string(), fc.integer(), fc.boolean(), fc.constant(null));
+    fc.assert(
+      fc.property(simple, simple, (a, b) => {
+        fc.pre(a !== b);
+        expect(brief(a, 1000)).not.toBe(brief(b, 1000));
+      }),
+    );
+  });
+  test("long ones are cut", () => {
+    expect(brief({ log: "x".repeat(100) }, 20)).toHaveLength(20);
+  });
+});
+
+describe("a run in which no check failed", () => {
+  const ok = {
+    client: "alice",
+    input: null,
+    start: 0,
+    status: "ok",
+    end: 1,
+    output: null,
+  } as const;
+  const open = {
+    client: "bob",
+    input: null,
+    start: 0,
+    status: "unknown",
+    end: null,
+    reason: "",
+  } as const;
+  const ended = (...history: Trace["history"]) => ({ ...trace, violation: null, history });
+  test("says who got no answer", () => {
+    expect(noCheckFailed(ended({ ...ok, op: "op1" }))).toBe("no check failed");
+    expect(noCheckFailed(ended({ ...ok, op: "op1" }, { ...open, op: "op2" }))).toBe(
+      "no check failed, but bob's op2 got no answer",
+    );
+    const many = ["op1", "op2", "op3", "op4"].map((op) => ({ ...open, op }));
+    expect(unanswered(ended(...many, { ...ok, op: "op5" }))).toBe("4 of 5 requests got no answer.");
+  });
+});
 
 describe("state diff", () => {
   /** Reads a value back from the rows, seen from one side. */

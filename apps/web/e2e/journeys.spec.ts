@@ -58,7 +58,7 @@ for (const { slug, title, broken, fixed, plan } of exhibits) {
     await expect(page.getByRole("heading", { name: "The fix" })).toBeVisible();
     await page.goto(`./#/playground/${slug}`);
     const tabs = page.getByRole("tab");
-    for (const [i, outcome] of [/^Broken after/, "Nothing went wrong"].entries()) {
+    for (const [i, outcome] of [/^Broken after/, "No check failed"].entries()) {
       await tabs.nth(i).click();
       const name = await tabs.nth(i).textContent();
       await expect(page.getByRole("heading", { name: `trouble in ${name}` })).toBeVisible();
@@ -78,7 +78,7 @@ for (const { slug, title, broken, fixed, plan } of exhibits) {
     await expect(debuggerOf(page)).toHaveAttribute("data-hash", hashes[0]!);
     await page.getByRole("radio", { name: "The fixed program" }).check();
     await expect(debuggerOf(page)).toHaveAttribute("data-hash", hashes[1]!);
-    await expect(page.getByRole("heading", { name: "Nothing went wrong" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "No check failed" })).toBeVisible();
   });
 }
 
@@ -101,7 +101,7 @@ test("a what-if runs, shows both outcomes, and leaves no trace when closed", asy
   await expect(page.getByRole("heading", { name: "What if: add from alice" })).toBeVisible();
   await expect(page.getByText("The runs part at 0 ms")).toBeVisible();
   await expect(page.locator(".pane").nth(0)).toContainText("broken after");
-  await expect(page.locator(".pane").nth(1)).toContainText("nothing went wrong");
+  await expect(page.locator(".pane").nth(1)).toContainText("no check failed");
   const edited: Plan = {
     ...wal.plan,
     faults: [...wal.plan.faults, { id: "whatif1", kind: "drop", message: "alice/op1/1>db#add#0" }],
@@ -117,7 +117,7 @@ test("a what-if runs, shows both outcomes, and leaves no trace when closed", asy
 test("taking away the bad luck takes away the failure", async ({ page }) => {
   await openExhibit(page);
   await page.getByRole("button", { name: /^Undo it: db: power fails/ }).click();
-  await expect(page.locator(".pane").nth(1)).toContainText("nothing went wrong");
+  await expect(page.locator(".pane").nth(1)).toContainText("no check failed");
 });
 
 test("a node can be crashed at the cursor", async ({ page }) => {
@@ -196,7 +196,7 @@ test("edited code is what runs, and a link carries it", async ({ page, context }
   await editor.fill(walSource("fixed.ts"));
   await expect(page.getByRole("tab", { name: "broken.ts (edited)" })).toBeVisible();
   await page.getByRole("button", { name: "Run the known plan" }).click();
-  await expect(page.getByRole("heading", { name: "Nothing went wrong" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No check failed" })).toBeVisible();
 
   await page.getByRole("button", { name: "Copy a link to this code" }).click();
   const link = await page.getByRole("textbox", { name: "Link to this run" }).inputValue();
@@ -206,7 +206,7 @@ test("edited code is what runs, and a link carries it", async ({ page, context }
   await expect(visitor.getByRole("note")).toContainText("It has not run");
   await expect(debuggerOf(visitor)).toHaveCount(0);
   await visitor.getByRole("button", { name: "Run the shared plan" }).click();
-  await expect(visitor.getByRole("heading", { name: "Nothing went wrong" })).toBeVisible();
+  await expect(visitor.getByRole("heading", { name: "No check failed" })).toBeVisible();
 });
 
 test("a shared plan for the museum's own code opens and runs", async ({ page, context }) => {

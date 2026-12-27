@@ -398,15 +398,16 @@ function paintViolation(ctx: Ctx, scene: Scene, palette: Palette): void {
 }
 
 /** The whole run at a glance, a few pixels per lane. */
-export function paintOverview(ctx: Ctx, scene: Scene, palette: Palette): void {
-  ctx.strokeStyle = palette.rule;
+/** The whole run without words. `bold` if it is a picture rather than a map to scroll by. */
+export function paintOverview(ctx: Ctx, scene: Scene, palette: Palette, bold = false): void {
+  ctx.strokeStyle = bold ? palette.soft : palette.rule;
   ctx.lineWidth = 1;
   for (const { y } of scene.lanes) segment(ctx, 0, y - AXIS, scene.width, y - AXIS);
-  ctx.strokeStyle = palette.soft;
+  ctx.strokeStyle = bold ? palette.ink : palette.soft;
   for (const { x1, x2, y1, y2, trouble } of scene.lines) {
     if (trouble) continue;
-    ctx.globalAlpha = 0.35;
-    ctx.lineWidth = 0.5;
+    ctx.globalAlpha = bold ? 0.75 : 0.35;
+    ctx.lineWidth = bold ? 1 : 0.5;
     segment(ctx, x1, y1 - AXIS, x2, y2 - AXIS);
   }
   ctx.globalAlpha = 1;
