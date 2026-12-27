@@ -8,6 +8,10 @@ export interface RunOptions {
   maxEvents?: number;
 }
 
+/**
+ * The run before this one. Batches of turns never overlap, but where unhandled rejections arrive
+ * late they could not be attributed if several runs were in progress.
+ */
 let previous: Promise<unknown> = Promise.resolve();
 
 /**
