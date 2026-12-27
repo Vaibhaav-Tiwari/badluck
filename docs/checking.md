@@ -130,20 +130,20 @@ On the museum, not overall. `pnpm --filter @badluck/cli bench:search` looks for 
 ways, from different seeds, with up to 10,000 runs each time. All searches found their bug. These are
 the runs it took:
 
-| Exhibit | Median, random | Median, guided | Mean, random | Mean, guided |
-| ------- | -------------: | -------------: | -----------: | -----------: |
-| wal-ack-before-fsync | 2 | 2 | 2.5 | 2.5 |
-| rename-without-fsync | 2 | 2 | 2.3 | 2.3 |
-| lock-without-fencing | 6.5 | 6.5 | 9.2 | 10.8 |
-| last-write-wins | 34 | 40 | 37.8 | 55.5 |
-| read-without-write-back | 484 | 683 | 685.6 | 883.9 |
-| truncate-to-high-watermark | 355 | 269.5 | 551.2 | 323.3 |
-| two-phase-commit-abort | 11.5 | 11.5 | 13.3 | 13.9 |
-| paxos-forgotten-promise | 767 | 1,409 | 1,494.8 | 1,585.5 |
-| raft-forgotten-vote | 180 | 186 | 289.6 | 272.1 |
-| raft-figure-8 | 729 | 1,031 | 1,268.5 | 1,246.2 |
-| raft-stale-read | 44.5 | 72.5 | 94.8 | 135.9 |
-| raft-membership-change | 786 | 747.5 | 1,170.5 | 1,012.8 |
+| Exhibit                    | Median, random | Median, guided | Mean, random | Mean, guided |
+| -------------------------- | -------------: | -------------: | -----------: | -----------: |
+| wal-ack-before-fsync       |              2 |              2 |          2.5 |          2.5 |
+| rename-without-fsync       |              2 |              2 |          2.3 |          2.3 |
+| lock-without-fencing       |            6.5 |            6.5 |          9.2 |         10.8 |
+| last-write-wins            |             34 |             40 |         37.8 |         55.5 |
+| read-without-write-back    |            484 |            683 |        685.6 |        883.9 |
+| truncate-to-high-watermark |            355 |          269.5 |        551.2 |        323.3 |
+| two-phase-commit-abort     |           11.5 |           11.5 |         13.3 |         13.9 |
+| paxos-forgotten-promise    |            767 |          1,409 |      1,494.8 |      1,585.5 |
+| raft-forgotten-vote        |            180 |            186 |        289.6 |        272.1 |
+| raft-figure-8              |            729 |          1,031 |      1,268.5 |      1,246.2 |
+| raft-stale-read            |           44.5 |           72.5 |         94.8 |        135.9 |
+| raft-membership-change     |            786 |          747.5 |      1,170.5 |      1,012.8 |
 
 In total that is 168,603 runs for random plans and 166,341 with guidance: the same. The difference is
 larger than chance alone would usually make it on `truncate-to-high-watermark` only, where guidance

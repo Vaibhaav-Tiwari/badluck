@@ -38,7 +38,7 @@ writeFileSync(
     `export const expected = ${JSON.stringify(expected, null, 2)};\n`,
 );
 
-const port = 4321;
+const port = Number(process.env.PORT ?? 4321);
 const server = spawn("node", ["e2e/serve.ts", String(port)], { stdio: "inherit" });
 const url = `http://localhost:${port}/deep/path/#/museum/${slug}`;
 const args = [
