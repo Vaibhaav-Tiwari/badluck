@@ -1,4 +1,5 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import {
   cpSync,
   existsSync,
@@ -47,6 +48,17 @@ const json = (args: string[], env?: Record<string, string>) => {
     throw new Error(`not JSON: ${stdout}\n${stderr}`);
   }
 };
+
+/** Hangs in the fourth run, after the search, its replay and that of the shrinker. */
+const hangsWhenShrunk = `
+  let runs = 0;
+  const few = ({ history }) => {
+    if (++runs > 3) { console.log("hanging"); for (;;); }
+    return history.length < 9 || "nine";
+  };
+  export default { name: "long", nodes: {}, client: async () => null, faults: {}, duration: 100,
+    workload: (gen) => gen.ops({ count: 9, clients: ["c"], input: () => null }),
+    eventually: { few } };`;
 
 describe("run", () => {
   test("shows a violation, saves it, and prints the command that repeats it", () => {
@@ -182,6 +194,16 @@ describe("run", () => {
     expect(output).toMatchObject({ result: "error", code: "undecided" });
   });
 
+  test("a violation is reported even if shrinking it gets stuck", () => {
+    writeFileSync(join(dir, "long.ts"), hangsWhenShrunk);
+    const { status, stdout, stderr } = badluck(["run", "long.ts", "--stall", "1s"]);
+    expect(stderr).toMatch(/could not be shrunk.*infinite loop/s);
+    expect(stdout).toContain('"few" still does not hold');
+    expect(stdout).not.toContain("Without any one of these");
+    expect(stdout).toContain("badluck replay");
+    expect(status).toBe(1);
+  });
+
   test("shrinking that takes long is not mistaken for an infinite loop", () => {
     // All eight operations are needed, so that nothing the shrinker tries succeeds for a while.
     writeFileSync(
@@ -198,6 +220,28 @@ describe("run", () => {
     expect(status).toBe(1);
     expect(output.oneMinimal).toBe(true);
     expect(output.seconds).toBeGreaterThan(1); // Or else this has tested nothing.
+  });
+
+  test("Ctrl-C while shrinking keeps what was found", async () => {
+    writeFileSync(join(dir, "long.ts"), hangsWhenShrunk);
+    const child = spawn(process.execPath, [main, "run", "long.ts"], { cwd: dir });
+    let stdout = "";
+    child.stdout.on("data", (data) => {
+      stdout += data;
+    });
+    child.stderr.once("data", () => child.kill("SIGINT"));
+    const [status] = await once(child, "close");
+    expect(status).toBe(1);
+    expect(stdout).toContain('"few" still does not hold');
+    expect(readdirSync(join(dir, "badluck-cases"))).toHaveLength(1);
+  });
+
+  test("a violation is reported even if it cannot be saved", () => {
+    const { status, output, stderr } = json(["run", "ledger.ts", "--out", "package.json/x.json"]);
+    expect(status).toBe(1);
+    expect(output).toMatchObject({ result: "violation", caseFile: null, replay: null });
+    expect(output.plan.faults).toHaveLength(1);
+    expect(stderr).toMatch(/could not be saved/);
   });
 
   test("a file with several scenarios needs a choice", () => {

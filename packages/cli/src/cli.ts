@@ -196,15 +196,22 @@ async function runCommand(target: string, options: Options): Promise<number> {
   let { trace } = found;
   let shrunk: CaseFile["shrunk"] = null;
   if (options.shrink ?? true) {
-    const result = await shrinkInWorker(source, trace, limits, (runs, parts) =>
-      status.show(`Found a violation. Shrinking: ${parts} parts left after ${runs} runs`),
-    ).finally(status.clear);
-    trace = result.trace;
-    shrunk = { oneMinimal: result.oneMinimal, removals: result.removals };
+    try {
+      const result = await shrinkInWorker(source, trace, limits, (runs, parts) =>
+        status.show(`Found a violation. Shrinking: ${parts} parts left after ${runs} runs`),
+      ).finally(status.clear);
+      trace = result.trace;
+      shrunk = { oneMinimal: result.oneMinimal, removals: result.removals };
+    } catch (error) {
+      // What was found is still true, unless it turns out not to be repeatable.
+      if (!(error instanceof HarnessError) || error.code === "divergence") throw error;
+      warn(`the violation could not be shrunk: ${error.message}`);
+    }
   }
-  const file =
-    options.out ?? join("badluck-cases", `${slug(trace.scenario)}-${trace.hash.slice(0, 8)}.json`);
-  saveCase(file, { source, trace, shrunk });
+  const file = trySaving(
+    options.out ?? join("badluck-cases", `${slug(trace.scenario)}-${trace.hash.slice(0, 8)}.json`),
+    { source, trace, shrunk },
+  );
   return reportViolation(options, trace, shrunk, {
     file,
     isNew: true,
@@ -217,13 +224,6 @@ async function replayCommand(target: string, options: Options): Promise<number> 
   const saved = readCase(target);
   const source = sourceOf(saved, target);
   const { trace, reproduced } = await replayInWorker(source, saved.trace, limitsOf(options));
-  if (trace.violation === null) {
-    if (options.json) {
-      printJson({ result: "none", scenario: trace.scenario, reproduced });
-    } else {
-      print(
-        `${paint("The violation does not happen any more", "good")} under this plan.\n` +
-          "The code has changed since the case was saved. To look for other plans that break it, " +
   if (trace.stats.linearizability === "unknown") {
     throw new HarnessError(
       "the linearizability checker gave up on the history, so whether the violation still happens " +
@@ -231,6 +231,13 @@ async function replayCommand(target: string, options: Options): Promise<number> 
       "undecided",
     );
   }
+  if (trace.violation === null) {
+    if (options.json) {
+      printJson({ result: "none", scenario: trace.scenario, reproduced });
+    } else {
+      print(
+        `${paint("The violation does not happen any more", "good")} under this plan.\n` +
+          "The code has changed since the case was saved. To look for other plans that break it, " +
           "search again.",
       );
     }
@@ -259,8 +266,11 @@ async function shrinkCommand(target: string, options: Options): Promise<number> 
     (runs, parts) => status.show(`Shrinking: ${parts} parts left after ${runs} runs`),
   ).finally(status.clear);
   const shrunk = { oneMinimal, removals };
-  const file = options.out ?? target.replace(/(\.min)?\.json$|$/, ".min.json");
-  saveCase(file, { source, trace, shrunk });
+  const file = trySaving(options.out ?? target.replace(/(\.min)?\.json$|$/, ".min.json"), {
+    source,
+    trace,
+    shrunk,
+  });
   const size = (t: Trace) => t.plan.ops.length + t.plan.faults.length;
   const found = `Shrunk from ${size(saved.trace)} operations and faults to ${size(trace)}.`;
   return reportViolation(options, trace, shrunk, { file, isNew: true, found, fields: {} });
@@ -359,6 +369,17 @@ function saveCase(file: string, content: Omit<CaseFile, "format" | "version">): 
   writeFileSync(file, `${JSON.stringify(saved, null, 1)}\n`);
 }
 
+/** Returns the path, or `null` if it did not work, which is no reason to keep the result secret. */
+function trySaving(file: string, content: Parameters<typeof saveCase>[1]): string | null {
+  try {
+    saveCase(file, content);
+    return file;
+  } catch (error) {
+    warn(`the failure could not be saved: ${(error as Error).message}`);
+    return null;
+  }
+}
+
 function sourceOf({ source }: CaseFile, caseFile: string): Source {
   if ("museum" in source) return source;
   return { ...source, file: resolve(dirname(caseFile), source.file) };
@@ -375,9 +396,9 @@ function reportViolation(
   options: Options,
   trace: Trace,
   shrunk: CaseFile["shrunk"],
-  about: { file: string; isNew: boolean; found: string; fields: object },
+  about: { file: string | null; isNew: boolean; found: string; fields: object },
 ): number {
-  const replay = `badluck replay ${quote(about.file)}`;
+  const replay = about.file === null ? null : `badluck replay ${quote(about.file)}`;
   if (options.json) {
     const { scenario, plan, violation, hash } = trace;
     printJson({
@@ -395,7 +416,8 @@ function reportViolation(
     });
   } else {
     print(`${failure(trace, shrunk)}\n\n${about.found}`);
-    if (about.isNew) print(`Saved as ${about.file}. To run it again:\n\n  ${replay}`);
+    if (about.isNew && replay !== null)
+      print(`Saved as ${about.file}. To run it again:\n\n  ${replay}`);
   }
   return 1;
 }
@@ -456,6 +478,10 @@ function statusLine(options: Options) {
       if (active) process.stderr.write("\r\u001b[K");
     },
   };
+}
+
+function warn(text: string): void {
+  process.stderr.write(`badluck: ${text}\n`);
 }
 
 function print(text: string): void {

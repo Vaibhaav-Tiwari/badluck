@@ -29,6 +29,9 @@ other.
 | `--no-shrink`       | Save the failure as it was found                                   |
 | `--out <file>`      | Default `badluck-cases/<scenario>-<hash>.json`                     |
 
+Ctrl-C while shrinking stops only that: the failure is reported and saved as it was found. The same
+happens if shrinking fails, for example because a smaller plan leads to an infinite loop.
+
 With one worker the same command does the same thing. With several, the first to find something wins,
 which may vary. The seed in the output is that of the winner: use it with one worker, and at least as
 many `--runs`, to repeat its search.
@@ -80,8 +83,8 @@ plan against the broken and the fixed version. The exit code is 0 if they behave
 ## For scripts
 
 `--json` prints one object: `result` is `violation`, `none` or `error`. A violation comes with `plan`,
-`violation`, `oneMinimal`, `removals`, `explanation`, `caseFile` and the `replay` command. What the code
-under test prints goes to stderr.
+`violation`, `oneMinimal`, `removals`, `explanation`, `caseFile` and the `replay` command; the last
+two are `null` if the case could not be saved. What the code under test prints goes to stderr.
 
 | Exit code | Meaning                                                                                                     |
 | --------- | ----------------------------------------------------------------------------------------------------------- |

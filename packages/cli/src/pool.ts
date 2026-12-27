@@ -132,10 +132,21 @@ export async function shrinkInWorker(
   limits: Limits,
   onProgress: (runs: number, parts: number) => void,
 ): Promise<{ trace: Trace; oneMinimal: boolean; removals: Removal[] }> {
-  const { result } = start({ do: "shrink", source, trace }, limits, (message) => {
+  const { result, stop } = start({ do: "shrink", source, trace }, limits, (message) => {
     if (message.type === "shrinking") onProgress(message.runs, message.parts);
   });
-  return (await result) as Extract<Message, { type: "shrunk" }>;
+  let interrupt = () => {};
+  const interrupted = new Promise<never>((_, reject) => {
+    interrupt = () => reject(new HarnessError("it was interrupted", "interrupted"));
+  });
+  process.once("SIGINT", interrupt);
+  try {
+    return (await Promise.race([result, interrupted])) as Extract<Message, { type: "shrunk" }>;
+  } finally {
+    process.removeListener("SIGINT", interrupt);
+    result.catch(() => {});
+    stop();
+  }
 }
 
 export async function replayInWorker(
