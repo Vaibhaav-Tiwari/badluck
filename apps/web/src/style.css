@@ -1,3 +1,4 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: grouped by part of the page, not by weight */
 @font-face {
   font-family: "Besley";
   src: url("@fontsource-variable/besley/files/besley-latin-wght-normal.woff2") format("woff2");
@@ -162,7 +163,7 @@ main:focus {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.skip {
+button.skip {
   position: absolute;
   left: 16px;
   top: -80px;
@@ -171,7 +172,7 @@ main:focus {
   color: var(--paper);
   padding: 8px 14px;
 }
-.skip:focus {
+button.skip:focus {
   top: 8px;
 }
 
@@ -704,14 +705,48 @@ h3 .figure,
 }
 .inspector {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 28px 48px;
   margin-top: 22px;
   padding-top: 18px;
   border-top: 1px solid var(--ink);
 }
-.inspector + .inspector {
+.inspector[data-story="true"] {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+.inspector.lists {
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+.story-steps {
+  margin-top: 8px;
+}
+.story-steps li + li {
+  margin-top: 1px;
+}
+.story-steps button {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr);
+  width: 100%;
+  padding: 4px 8px 4px 6px;
+  border: 0;
+  border-left: 3px solid var(--rule);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.story-steps [data-causal="false"] button {
+  border-left-style: dotted;
+}
+.story-steps button[aria-current="step"] {
+  border-left-color: var(--ink);
+  background: var(--wash);
+}
+.story-steps [data-end="true"] button {
+  color: var(--alarm);
+  border-left-color: var(--alarm);
+  font-weight: 650;
+}
+.own-story {
+  margin-top: 6px;
 }
 .column > * + * {
   margin-top: 24px;
@@ -756,7 +791,7 @@ h3 .figure,
 }
 .node-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 18px 32px;
   margin-top: 10px;
 }
@@ -943,6 +978,10 @@ td.when {
 }
 
 /* Playground ---------------------------------------------------------------------------------- */
+label > :is(select, input[type="number"]),
+.ms input {
+  margin-inline: 4px;
+}
 .pick {
   display: block;
   margin-block: 14px 18px;
@@ -1095,6 +1134,13 @@ kbd {
   margin-top: 18px;
 }
 
+/* Medium screens ------------------------------------------------------------------------------ */
+@media (max-width: 1180px) {
+  .inspector[data-story="true"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
 /* Small screens ------------------------------------------------------------------------------- */
 @media (max-width: 900px) {
   .hero h1 {
@@ -1104,7 +1150,8 @@ kbd {
   .own,
   .bench,
   .inspector,
-  .inspector + .inspector {
+  .inspector[data-story="true"],
+  .inspector.lists {
     grid-template-columns: minmax(0, 1fr);
   }
   .room {

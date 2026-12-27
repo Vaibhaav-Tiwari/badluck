@@ -1,5 +1,6 @@
-import type { PlanEdit, Trace } from "badluck";
+import type { Trace } from "badluck";
 import { firstDivergence } from "./divergence.ts";
+import type { Edit } from "./edits.ts";
 import { makeScale, type Scale, type ScaleMode } from "./scale.ts";
 import { indexTrace, lastAtMost, type TraceIndex } from "./trace-index.ts";
 import { clampView, reveal, type View } from "./view.ts";
@@ -23,7 +24,7 @@ export type Side = "original" | "branch";
 
 export interface Branch {
   recording: Recording;
-  edits: PlanEdit[];
+  edits: Edit[];
   /** First event that differs; `null` if the change made no difference at all. */
   divergence: number | null;
 }
@@ -53,7 +54,7 @@ export type Action =
   | { type: "mode"; mode: ScaleMode }
   | { type: "view"; view: View }
   | { type: "fit" }
-  | { type: "branch"; trace: Trace; edits: PlanEdit[] }
+  | { type: "branch"; trace: Trace; edits: Edit[] }
   | { type: "close-branch" }
   | { type: "activate"; side: Side };
 

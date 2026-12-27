@@ -1,4 +1,4 @@
-import type { CrashDisk, PlanEdit, Trace } from "badluck";
+import type { CrashDisk, Trace } from "badluck";
 import { useId, useState } from "preact/hooks";
 import {
   describeFault,
@@ -7,14 +7,14 @@ import {
   describeOutcome,
   formatTime,
 } from "../model/describe.ts";
-import { addFault, hasHealed, justAfter, type NewFault } from "../model/edits.ts";
+import { addFault, type Edit, hasHealed, justAfter, type NewFault } from "../model/edits.ts";
 import type { EventOf, TraceIndex } from "../model/trace-index.ts";
 
 interface Props {
   index: TraceIndex;
   cursor: number;
   busy: boolean;
-  onEdit: (edit: PlanEdit) => void;
+  onEdit: (edit: Edit) => void;
 }
 
 /** Changes to the run that make sense at the event under the cursor. */
@@ -197,7 +197,7 @@ function Milliseconds({
   );
 }
 
-const MOST_OPS = 12;
+const MOST_OPS = 6;
 
 /** The plan as a list of misfortunes, each of which can be taken away. */
 export function PlanView({
@@ -209,7 +209,7 @@ export function PlanView({
   trace: Trace;
   added: ReadonlySet<string>;
   busy: boolean;
-  onEdit: ((edit: PlanEdit) => void) | null;
+  onEdit: ((edit: Edit) => void) | null;
 }) {
   const { faults, ops, jitter } = trace.plan;
   const { unusedFaults } = trace.stats;

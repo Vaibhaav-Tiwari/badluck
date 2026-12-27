@@ -1,7 +1,7 @@
-import { run, type Trace } from "badluck";
+import { editPlan, run, type Trace } from "badluck";
 import * as fc from "fast-check";
 import { beforeAll, describe, expect, test } from "vitest";
-import { addFault, applyEdits } from "../src/model/edits.ts";
+import { addFault } from "../src/model/edits.ts";
 import {
   type Action,
   openSession,
@@ -17,7 +17,7 @@ let other: Trace;
 beforeAll(async () => {
   trace = await run(quorum, allFaults);
   const edit = addFault(allFaults, { kind: "drop", message: "n1>n2#copy#5" });
-  other = await run(quorum, applyEdits(allFaults, [edit]));
+  other = await run(quorum, editPlan(allFaults, [edit]));
 });
 
 const by = fc.constantFrom(1 as const, -1 as const);

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { paintCursor, paintScene, paintSplit, prepare } from "../draw/paint.ts";
 import { causalPast } from "../model/causality.ts";
-import { describeEvent, formatTime } from "../model/describe.ts";
+import { formatTime, sentenceOf } from "../model/describe.ts";
 import { AXIS, buildScene, hitTest } from "../model/scene.ts";
 import { type Action, recordingOf, type Session, type Side, widthOf } from "../model/session.ts";
 import { zoomView } from "../model/view.ts";
@@ -59,9 +59,10 @@ export function Diagram({ session, side, dispatch, compact }: Props) {
     const ctx = prepare(overlay.current!, width, scene.height);
     if (ctx === null) return;
     const y = event.node === null ? null : scene.lanes[index.laneIndex.get(event.node)!]!.y;
-    const atEnd = cursor === trace.events.length - 1;
-    paintCursor(ctx, scene, cursor, y, formatTime(event.t), palette, atEnd);
-  }, [scene, palette, width, cursor]);
+    // What comes after the cursor is veiled, except when two outcomes are being compared.
+    const veil = session.branch === null && cursor < trace.events.length - 1;
+    paintCursor(ctx, scene, cursor, y, formatTime(event.t), palette, veil);
+  }, [scene, palette, width, cursor, session.branch]);
 
   // The handlers below live longer than one rendering.
   const now = useRef({ session, scene, scale, width });
@@ -183,9 +184,9 @@ export function Diagram({ session, side, dispatch, compact }: Props) {
           </li>
         ))}
       </ol>
-      <div class="plot" ref={ref} style={{ height: `${scene.height}px` }}>
-        <canvas ref={base} aria-hidden="true" />
-        <canvas ref={overlay} aria-hidden="true" class="touch" />
+      <div class="plot" ref={ref} aria-hidden="true" style={{ height: `${scene.height}px` }}>
+        <canvas ref={base} />
+        <canvas ref={overlay} class="touch" />
         {hovered && hover && (
           <p
             class="hover"
@@ -194,7 +195,7 @@ export function Diagram({ session, side, dispatch, compact }: Props) {
               top: `${hover.y + 16}px`,
             }}
           >
-            {formatTime(hovered.t)}: {hovered.node ?? "world"} {describeEvent(trace, hovered)}
+            {formatTime(hovered.t)}: {sentenceOf(trace, hovered)}
           </p>
         )}
       </div>

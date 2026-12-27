@@ -18,6 +18,8 @@ export interface Scene {
   operations: OperationBar[];
   /** Where the world healed, if visible. */
   heal: number | null;
+  /** Too much is visible to follow single messages: show where there is much and where little. */
+  dense: boolean;
   /** Where the violation was seen, if visible. */
   violation: { x: number; y: number | null } | null;
   /** x of an event, whether visible or not. */
@@ -99,6 +101,8 @@ export interface SceneOptions {
 
 /** Room above the first lane for the time axis. */
 export const AXIS = 30;
+/** With more lines than this per 100 pixels, only their density can be shown. */
+const DENSE = 45;
 /** Pixels a routine glyph needs for itself. Closer ones are merged. */
 const GLYPH_GAP = 6;
 /** Lines ending within the same few pixels look like one line, and are drawn as one. */
@@ -184,13 +188,17 @@ export function buildScene(index: TraceIndex, scale: Scale, options: SceneOption
     latest.set(event.node, glyph);
   }
 
+  const lines = makeLines(index, scale, px, xOf, isLit, yOf, visible, laneHeight);
+  const dense = lines.length > (DENSE * width) / 100;
+  if (!dense) labelLines(index, lines);
   return {
     width,
     height: sceneHeight(index.lanes.length, laneHeight),
     lanes: index.lanes.map(({ id, kind }, i) => ({ id, kind, y: laneY(i, laneHeight) })),
     ticks: makeTicks(index, scale, view, px, width, first, last),
     glyphs,
-    lines: makeLines(index, scale, px, xOf, isLit, yOf, visible, laneHeight),
+    lines,
+    dense,
     spans: index.spans.flatMap((span) => {
       const x1 = xOf(span.start);
       const x2 = span.end === null ? width : xOf(span.end);
@@ -288,23 +296,30 @@ function makeLines(
     }
   };
   index.messages.forEach(add);
-  labelLines(index, lines);
   return lines;
 }
 
 /** Names as many lines as fit without the names touching each other. */
 function labelLines(index: TraceIndex, lines: Line[]): void {
-  if (lines.length > 600) return;
-  const taken: { x: number; y: number; w: number }[] = [];
+  const taken: { x: number; y: number; w: number; label: string }[] = [];
   const order = [...lines].sort((a, b) => Number(b.trouble) - Number(a.trouble));
   for (const line of order) {
     const { tag } = index.messages[line.message]!;
     const label = tag.length > 14 ? `${tag.slice(0, 13)}…` : tag;
     const w = label.length * LABEL_WIDTH + 8;
-    if (Math.hypot(line.x2 - line.x1, line.y2 - line.y1) < w + 14) continue;
+    const [dx, dy] = [line.x2 - line.x1, Math.abs(line.y2 - line.y1)];
+    if (Math.hypot(dx, dy) < w + 14) continue;
+    // Steep lines stand close together. A name across them would hide more than it tells.
+    if (dx < 20 && !line.trouble) continue;
     const { x, y } = labelSpot(line);
-    if (taken.some((t) => Math.abs(t.x - x) < (t.w + w) / 2 && Math.abs(t.y - y) < 13)) continue;
-    taken.push({ x, y, w });
+    const blocked = taken.some((t) => {
+      const apart = Math.abs(t.x - x);
+      // The same name again nearby says nothing new.
+      if (t.label === label && t.y === y && apart < 110) return true;
+      return apart < (t.w + w) / 2 && Math.abs(t.y - y) < 13;
+    });
+    if (blocked) continue;
+    taken.push({ x, y, w, label });
     line.label = label;
   }
 }

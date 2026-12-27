@@ -1,7 +1,6 @@
 import { type Exhibit, exhibits } from "@badluck/museum";
 import type { AnyScenario, Plan, Trace } from "badluck";
 import * as badluck from "badluck";
-import { applyEdits } from "../model/edits.ts";
 import { CodeError, loadModules } from "./compile.ts";
 import type { Job, Report, Target } from "./protocol.ts";
 
@@ -40,21 +39,22 @@ async function dispatch(
       return;
     }
     case "what-if":
-      sendTrace(await badluck.run(scenario, applyEdits(spec.plan, spec.edits)));
+      sendTrace(await badluck.run(scenario, badluck.editPlan(spec.plan, spec.edits)));
       return;
     case "search": {
       let reported = Number.NEGATIVE_INFINITY;
       const { seed, maxRuns } = spec;
       for await (const progress of badluck.search(scenario, { seed, maxRuns })) {
-        const { runs, events, states } = progress;
+        const { runs, events, states, undecided } = progress;
+        const tally = { runs, events, states, undecided };
         if (progress.status === "found") {
-          post({ type: "searching", job, runs, events, states, plan: progress.trace.plan });
+          post({ type: "searching", job, ...tally, plan: progress.trace.plan });
           sendTrace(progress.trace);
         } else if (progress.status === "exhausted") {
-          post({ type: "exhausted", job, runs, events, states });
+          post({ type: "exhausted", job, ...tally });
         } else if (now() - reported >= REPORT_EVERY) {
           reported = now();
-          post({ type: "searching", job, runs, events, states, plan: progress.plan });
+          post({ type: "searching", job, ...tally, plan: progress.plan });
         }
       }
       post({ type: "done", job });

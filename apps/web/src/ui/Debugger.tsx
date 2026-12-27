@@ -1,7 +1,8 @@
-import type { PlanEdit, Trace } from "badluck";
+import type { Trace } from "badluck";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { causalPast } from "../model/causality.ts";
-import { describeEdit, describeEvent, formatTime, isTrouble } from "../model/describe.ts";
+import { describeEdit, formatTime, isTrouble, sentenceOf } from "../model/describe.ts";
+import type { Edit } from "../model/edits.ts";
 import {
   type Action,
   openSession,
@@ -17,13 +18,14 @@ import { KeyMap } from "./KeyMap.tsx";
 import { EventList, History } from "./Lists.tsx";
 import { Nodes } from "./Nodes.tsx";
 import { Overview } from "./Overview.tsx";
+import { Story } from "./Story.tsx";
 import { PlanView, WhatIf } from "./WhatIf.tsx";
 
 export interface DebuggerProps {
   /** Give the component a `key` that changes with the trace. */
   trace: Trace;
   /** Runs the plan again with changes. `null` with a reason if there is no code to run. */
-  rerun: ((trace: Trace, edits: PlanEdit[]) => Promise<Trace>) | null;
+  rerun: ((trace: Trace, edits: Edit[]) => Promise<Trace>) | null;
   noRerun?: string;
   /** Plays once from the start, unless the visitor prefers stillness. */
   autoplay?: boolean;
@@ -87,7 +89,7 @@ export function Debugger({ trace, rerun, noRerun, autoplay = false, onShow }: De
     setPlaying(!playing);
   };
 
-  const edit = async (change: PlanEdit) => {
+  const edit = async (change: Edit) => {
     if (rerun === null || busy) return;
     setPlaying(false);
     setBusy(true);
@@ -169,11 +171,9 @@ export function Debugger({ trace, rerun, noRerun, autoplay = false, onShow }: De
     () => new Set((branch?.edits ?? []).flatMap((e) => (e.kind === "add-fault" ? e.fault.id : []))),
     [branch],
   );
-  const sentence = `${event.node ?? "World"} ${describeEvent(shown, event)}`;
+  const sentence = sentenceOf(shown, event);
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: shortcuts for the controls inside it
-    // biome-ignore lint/a11y/useKeyWithClickEvents: not clickable itself
     <section
       class="debugger"
       ref={root}
@@ -200,9 +200,10 @@ export function Debugger({ trace, rerun, noRerun, autoplay = false, onShow }: De
         </div>
       )}
 
-      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys move through events here */}
+      {/* biome-ignore lint/a11y/useSemanticElements: a field set is for forms */}
       <div
         class="diagrams"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys move through events here
         tabIndex={0}
         role="group"
         aria-label="Space-time diagram. Arrow keys move through events, question mark lists all keys. The event list below says the same in words."
@@ -301,7 +302,9 @@ export function Debugger({ trace, rerun, noRerun, autoplay = false, onShow }: De
         </p>
       )}
 
-      <div class="inspector">
+      <div class="inspector" data-story={shown.violation !== null}>
+        {shown.violation !== null && <Story trace={shown} cursor={cursor} onGoto={goto} />}
+        <Nodes index={index} cursor={cursor} />
         <div class="column">
           {rerun === null ? (
             <section class="what-if" aria-label="What if">
@@ -313,9 +316,8 @@ export function Debugger({ trace, rerun, noRerun, autoplay = false, onShow }: De
           )}
           <PlanView trace={shown} added={added} busy={busy} onEdit={rerun === null ? null : edit} />
         </div>
-        <Nodes index={index} cursor={cursor} />
       </div>
-      <div class="inspector">
+      <div class="inspector lists">
         <EventList trace={shown} cursor={cursor} past={past} onGoto={goto} />
         <History index={index} cursor={cursor} onGoto={goto} />
       </div>
@@ -341,7 +343,11 @@ function Verdict({ trace, onFind }: { trace: Trace; onFind: () => void }) {
     return (
       <div class="verdict" data-broken="false">
         <h3>Nothing went wrong in this run</h3>
-        <p>Every check held for {formatTime(trace.stats.time)}. Other runs may differ.</p>
+        <p>
+          {trace.stats.linearizability === "unknown"
+            ? "Except that the client history was too hard to judge, so this is not a pass."
+            : `Every check held for ${formatTime(trace.stats.time)}. Other runs may differ.`}
+        </p>
       </div>
     );
   }

@@ -23,7 +23,10 @@ export function Editor({ name, value, against, onChange, label }: Props) {
   useEffect(() => {
     let wanted = true;
     import("./codemirror.ts").then(
-      (loaded) => wanted && setModule(loaded),
+      async (loaded) => {
+        await loaded.fontReady;
+        if (wanted) setModule(loaded);
+      },
       () => {}, // The plain text stays.
     );
     return () => {

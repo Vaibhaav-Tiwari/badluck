@@ -30,11 +30,6 @@ export function Thumbnail({ trace }: { trace: Trace | null }) {
     if (ctx !== null) paintOverview(ctx, scene, palette);
   }, [scene, palette]);
   return (
-    <canvas
-      ref={canvas}
-      class="thumbnail"
-      aria-hidden="true"
-      style={{ width: `${WIDTH}px`, height: `${height}px` }}
-    />
+    <canvas ref={canvas} class="thumbnail" style={{ width: `${WIDTH}px`, height: `${height}px` }} />
   );
 }

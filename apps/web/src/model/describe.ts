@@ -1,4 +1,5 @@
-import type { DropReason, Fault, Json, Op, PlanEdit, Trace, TraceEvent } from "badluck";
+import type { DropReason, Fault, Json, Op, Trace, TraceEvent } from "badluck";
+import type { Edit } from "./edits.ts";
 import type { EventOf, Message } from "./trace-index.ts";
 
 /** Milliseconds, without digits nobody needs. */
@@ -76,7 +77,7 @@ export function describeEvent(trace: Trace, event: TraceEvent): string {
     case "clock":
       return `clock jumps by ${formatTime(event.jump)}${event.drift === 0 ? "" : ` and runs ${percent(event.drift)}`}`;
     case "heal":
-      return "no more faults from here on";
+      return "the world heals: no more bad luck from here on";
     case "invoke":
       return `starts ${event.op}: ${brief(event.input)}`;
     case "respond":
@@ -109,6 +110,14 @@ function describeDisk(event: EventOf<"disk">): string {
     case "list":
       return "lists its files";
   }
+}
+
+/** The whole sentence, with who it is about. */
+export function sentenceOf(trace: Trace, event: TraceEvent): string {
+  const text = describeEvent(trace, event);
+  return event.node === null
+    ? text.charAt(0).toUpperCase() + text.slice(1)
+    : `${event.node} ${text}`;
 }
 
 /** Things going wrong, as opposed to things happening. */
@@ -173,7 +182,7 @@ export function describeOp(op: Op): string {
   return `${op.client}: ${brief(op.input, 40)} at ${formatTime(op.at)}`;
 }
 
-export function describeEdit(edit: PlanEdit, trace: Trace): string {
+export function describeEdit(edit: Edit, trace: Trace): string {
   if (edit.kind === "add-fault") return describeFault(edit.fault);
   if (edit.kind === "remove-fault") {
     const fault = trace.plan.faults.find((f) => f.id === edit.id);

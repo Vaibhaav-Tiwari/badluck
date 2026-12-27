@@ -1,9 +1,9 @@
-import { type Json, makePlan, type Plan, run, type Trace } from "badluck";
+import { editPlan, type Json, makePlan, type Plan, run, type Trace } from "badluck";
 import * as fc from "fast-check";
 import { beforeAll, describe, expect, test } from "vitest";
 import { describeEvent, describeFault, describeKey, formatTime } from "../src/model/describe.ts";
 import { firstDivergence } from "../src/model/divergence.ts";
-import { addFault, applyEdits, hasHealed, justAfter } from "../src/model/edits.ts";
+import { addFault, hasHealed, justAfter } from "../src/model/edits.ts";
 import { type DiffRow, diffJson } from "../src/model/json-diff.ts";
 import { BadInput, LIMITS, parseCase, parseJson, parseTrace } from "../src/model/parse.ts";
 import { decodeShare, encodeShare, LINK_LIMITS, type Shared } from "../src/model/share.ts";
@@ -83,7 +83,7 @@ describe("divergence", () => {
   test("everything before is equal and the event itself is not", async () => {
     const send = trace.events.find((e) => e.kind === "send" && e.key === "n1>n2#copy#4")!;
     const edit = addFault(trace.plan, { kind: "drop", message: "n1>n2#copy#4" });
-    const other = await run(quorum, applyEdits(trace.plan, [edit]));
+    const other = await run(quorum, editPlan(trace.plan, [edit]));
     const at = firstDivergence(trace, other)!;
     expect(at).toBe(send.id);
     expect(other.events.slice(0, at)).toEqual(trace.events.slice(0, at));
@@ -95,14 +95,14 @@ describe("plan edits", () => {
   test("adding then removing gives back the plan", () => {
     const add = addFault(allFaults, { kind: "drop", message: "a>b#c#0" });
     if (add.kind !== "add-fault") throw new Error("wrong kind");
-    const plan = applyEdits(allFaults, [add, { kind: "remove-fault", id: add.fault.id }]);
+    const plan = editPlan(allFaults, [add, { kind: "remove-fault", id: add.fault.id }]);
     expect(plan).toEqual(allFaults);
   });
 
   test("a second what-if gets an id of its own", () => {
     const first = addFault(allFaults, { kind: "drop", message: "a>b#c#0" });
-    const plan = applyEdits(allFaults, [first]);
-    const ids = applyEdits(plan, [addFault(plan, { kind: "drop", message: "a>b#c#1" })]).faults;
+    const plan = editPlan(allFaults, [first]);
+    const ids = editPlan(plan, [addFault(plan, { kind: "drop", message: "a>b#c#1" })]).faults;
     expect(new Set(ids.map((f) => f.id)).size).toBe(ids.length);
   });
 
@@ -110,10 +110,7 @@ describe("plan edits", () => {
     const event = trace.events.find((e) => e.node === "n5" && e.kind === "deliver")!;
     const fault = { kind: "crash", node: "n5", restartAfter: 5, disk: "keep" } as const;
     const at = justAfter(trace, event.id);
-    const other = await run(
-      quorum,
-      applyEdits(trace.plan, [addFault(trace.plan, { ...fault, at })]),
-    );
+    const other = await run(quorum, editPlan(trace.plan, [addFault(trace.plan, { ...fault, at })]));
     expect(firstDivergence(trace, other)).toBeGreaterThan(event.id);
     expect(other.events.some((e) => e.kind === "crash" && e.node === "n5")).toBe(true);
   });

@@ -25,12 +25,16 @@ export function paintScene(ctx: Ctx, scene: Scene, palette: Palette): void {
   ctx.lineJoin = "round";
   paintRuling(ctx, scene, palette);
   paintTears(ctx, scene, palette);
-  paintLanes(ctx, scene, palette);
+  if (!scene.dense) paintLanes(ctx, scene, palette);
   paintOperations(ctx, scene, palette);
   // What is dimmed goes below what is not.
   for (const lit of [false, true]) {
-    for (const line of scene.lines) if (line.lit === lit) paintLine(ctx, line, palette);
+    for (const line of scene.lines) {
+      if (line.lit === lit) paintLine(ctx, line, palette, scene.dense);
+    }
   }
+  // A dense bundle of lines would hide the lanes they run between.
+  if (scene.dense) paintLanes(ctx, scene, palette);
   for (const line of scene.lines) if (line.label !== null) paintLabel(ctx, line, palette);
   for (const lit of [false, true]) {
     for (const glyph of scene.glyphs) if (glyph.lit === lit) paintGlyph(ctx, glyph, palette);
@@ -47,11 +51,11 @@ export function paintCursor(
   y: number | null,
   label: string,
   palette: Palette,
-  atEnd: boolean,
+  veil: boolean,
 ): void {
   const x = scene.xOf(event);
   const from = Math.max(0, Math.min(scene.width, x + 0.5));
-  if (!atEnd) {
+  if (veil) {
     ctx.globalAlpha = FUTURE;
     ctx.fillStyle = palette.paper;
     ctx.fillRect(from, AXIS - 4, scene.width - from, scene.height - AXIS + 4);
@@ -71,6 +75,13 @@ export function paintCursor(
   ctx.font = `600 12px ${palette.font}`;
   const width = ctx.measureText(label).width + 14;
   const left = Math.max(0, Math.min(scene.width - width, x - width / 2));
+  // A time that would stick out from under the flag is worse than none.
+  ctx.fillStyle = palette.paper;
+  ctx.fillRect(left - 4, 2, width + 8, 20);
+  for (const tick of scene.ticks) {
+    if (tick.x + 4 > left + width || tick.x + 72 < left) continue;
+    ctx.fillRect(tick.x + 2, 2, 70, 20);
+  }
   ctx.fillStyle = palette.ink;
   ctx.fillRect(left, 2, width, 20);
   ctx.beginPath();
@@ -192,6 +203,13 @@ function paintOperations(ctx: Ctx, scene: Scene, palette: Palette): void {
   ctx.textBaseline = "bottom";
   for (const { x1, x2, y, level, status, lit, label } of scene.operations) {
     const top = y - 9 - level * 5;
+    if (scene.dense) {
+      ctx.globalAlpha = lit ? 0.3 : DIM;
+      ctx.strokeStyle = palette.ink;
+      ctx.lineWidth = 1;
+      segment(ctx, Math.max(-8, x1), top, Math.min(scene.width + 8, x2), top);
+      continue;
+    }
     const [left, right] = [Math.max(-8, x1), Math.min(scene.width + 8, x2)];
     ctx.globalAlpha = lit ? 1 : DIM * 2;
     ctx.strokeStyle = palette.ink;
@@ -210,7 +228,7 @@ function paintOperations(ctx: Ctx, scene: Scene, palette: Palette): void {
   ctx.globalAlpha = 1;
 }
 
-function paintLine(ctx: Ctx, line: Line, palette: Palette): void {
+function paintLine(ctx: Ctx, line: Line, palette: Palette, dense: boolean): void {
   const { x1, y1, x2, y2, outcome, trouble, lit, count } = line;
   ctx.globalAlpha = lit ? 1 : DIM;
   const colour = trouble ? palette.alarm : palette.ink;
@@ -218,8 +236,14 @@ function paintLine(ctx: Ctx, line: Line, palette: Palette): void {
   ctx.lineWidth = trouble ? 1.4 : count > 1 ? 1.25 : 0.9;
   if (outcome === "dropped") ctx.setLineDash([5, 3]);
   else if (outcome === "in-flight") ctx.setLineDash([2, 3]);
+  if (dense) {
+    ctx.setLineDash([]);
+    ctx.lineWidth = trouble ? 0.8 : 0.6;
+    ctx.globalAlpha *= trouble ? 0.55 : 0.2;
+  }
   segment(ctx, x1, y1, x2, y2);
   ctx.setLineDash([]);
+  if (dense) return;
   const length = Math.hypot(x2 - x1, y2 - y1);
   if (length < 1) return;
   if (outcome === "delivered" && length > 14) {

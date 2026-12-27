@@ -1,10 +1,11 @@
 import { type Exhibit, exhibits } from "@badluck/museum";
-import type { Plan, PlanEdit, Trace } from "badluck";
+import type { Plan, Trace } from "badluck";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Engine, JobError, type Update } from "../engine/host.ts";
 import { museumSources } from "../engine/museum.ts";
-import type { Job, Target } from "../engine/protocol.ts";
+import type { Job, Tally, Target } from "../engine/protocol.ts";
 import { crossOff, type Item } from "../model/crossing.ts";
+import type { Edit } from "../model/edits.ts";
 import type { Shared } from "../model/share.ts";
 import { Debugger } from "./Debugger.tsx";
 import { Editor } from "./Editor.tsx";
@@ -12,11 +13,6 @@ import { ShareLink } from "./ShareLink.tsx";
 
 type Variant = Target["variant"];
 
-interface Tally {
-  runs: number;
-  events: number;
-  states: number;
-}
 type Status =
   | { is: "idle" }
   | { is: "running" }
@@ -115,13 +111,13 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
 
   const search = () =>
     start(async (run, current) => {
-      let tally: Tally = { runs: 0, events: 0, states: 0 };
+      let tally: Tally = { runs: 0, events: 0, states: 0, undecided: 0 };
       let found: Trace | null = null;
       setStatus({ is: "searching", tally, items: [] });
       await run({ kind: "search", target: current, seed, maxRuns }, (update) => {
         if (update.type === "searching" || update.type === "exhausted") {
-          const { runs, events, states } = update;
-          tally = { runs, events, states };
+          const { runs, events, states, undecided } = update;
+          tally = { runs, events, states, undecided };
         }
         if (update.type === "searching") {
           setStatus({ is: "searching", tally, items: crossOff([], update.plan) });
@@ -172,7 +168,7 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
   }, []);
 
   const rerun = useCallback(
-    async (trace: Trace, edits: PlanEdit[]) => {
+    async (trace: Trace, edits: Edit[]) => {
       return engine.current!.trace({
         kind: "what-if",
         target: shown!.target,
@@ -373,6 +369,7 @@ function Progress({ status, maxRuns }: { status: Status; maxRuns: number }) {
       return (
         <div class="progress" role="status">
           <p>No violation found in {number.format(status.tally.runs)} runs.</p>
+          <TallyLine tally={status.tally} />
           <p class="note">
             That is all it means. A longer search or another seed may still find one.
           </p>
@@ -415,6 +412,8 @@ const TallyLine = ({ tally }: { tally: Tally }) => (
     <span class="figure">{number.format(tally.runs)}</span> runs,{" "}
     <span class="figure">{number.format(tally.events)}</span> events,{" "}
     <span class="figure">{number.format(tally.states)}</span> different states
+    {tally.undecided > 0 &&
+      `. In ${number.format(tally.undecided)} runs the history was too hard to judge`}
   </p>
 );
 

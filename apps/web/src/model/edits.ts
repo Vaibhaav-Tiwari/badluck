@@ -1,19 +1,12 @@
 import type { Fault, Plan, PlanEdit, Trace } from "badluck";
 
+/** The changes this site makes. New faults carry their ids, so that they can be told apart. */
+export type Edit = Extract<PlanEdit, { kind: "add-fault" | "remove-fault" | "remove-op" }>;
+
 /** A fault without its id, which is chosen when it is added. */
 export type NewFault = Fault extends infer F ? (F extends Fault ? Omit<F, "id"> : never) : never;
 
-export function applyEdits(plan: Plan, edits: readonly PlanEdit[]): Plan {
-  let { ops, faults } = plan;
-  for (const edit of edits) {
-    if (edit.kind === "add-fault") faults = [...faults, edit.fault];
-    else if (edit.kind === "remove-fault") faults = faults.filter((f) => f.id !== edit.id);
-    else ops = ops.filter((op) => op.id !== edit.id);
-  }
-  return { ...plan, ops, faults };
-}
-
-export function addFault(plan: Plan, fault: NewFault): PlanEdit {
+export function addFault(plan: Plan, fault: NewFault): Edit {
   const taken = new Set(plan.faults.map((f) => f.id));
   let n = 1;
   while (taken.has(`whatif${n}`)) n++;

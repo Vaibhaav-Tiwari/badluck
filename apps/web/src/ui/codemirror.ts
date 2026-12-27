@@ -45,6 +45,9 @@ const theme = EditorView.theme({
   ".cm-changeGutter .cm-deletedLineGutter": { background: "var(--soft)" },
 });
 
+/** The editor measures characters once, so the font has to be there first. */
+export const fontReady = document.fonts.load('14px "Spline Sans Mono"').catch(() => []);
+
 interface Options {
   value: string;
   against: string | null;

@@ -1,7 +1,7 @@
 import type { Trace } from "badluck";
 import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Past } from "../model/causality.ts";
-import { brief, describeEvent, formatTime, isTrouble } from "../model/describe.ts";
+import { brief, describeEvent, formatTime, isTrouble, sentenceOf } from "../model/describe.ts";
 import { lastAtMost, type TraceIndex } from "../model/trace-index.ts";
 
 const ROW = 28;
@@ -80,8 +80,14 @@ export function EventList({ trace, cursor, past, onGoto }: EventListProps) {
                 style={{ top: `${at * ROW}px`, height: `${ROW}px` }}
                 onClick={() => onGoto(id)}
               >
-                <span class="figure">{formatTime(event.t)}</span> <b>{event.node ?? "world"}</b>{" "}
-                <span>{describeEvent(trace, event)}</span>
+                <span class="figure">{formatTime(event.t)}</span>{" "}
+                {event.node === null ? (
+                  <span>{sentenceOf(trace, event)}</span>
+                ) : (
+                  <>
+                    <b>{event.node}</b> <span>{describeEvent(trace, event)}</span>
+                  </>
+                )}
               </div>
             );
           })}
@@ -112,7 +118,8 @@ export function History({
       {operations.length === 0 ? (
         <p class="note">No client asked for anything.</p>
       ) : (
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: scrolls sideways on small screens
+        // biome-ignore lint/a11y/useSemanticElements: a field set is for forms
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: scrolls, so the keyboard must reach it
         <div class="scroll" tabIndex={0} role="group" aria-label="Client operations">
           <table>
             <thead>

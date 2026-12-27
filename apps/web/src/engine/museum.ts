@@ -1,4 +1,5 @@
-import type { Plan, PlanEdit, Trace } from "badluck";
+import type { Plan, Trace } from "badluck";
+import type { Edit } from "../model/edits.ts";
 import { Engine } from "./host.ts";
 import type { Target } from "./protocol.ts";
 
@@ -10,7 +11,7 @@ export function runMuseum(
   exhibit: string,
   variant: Target["variant"],
   plan: Plan,
-  edits: PlanEdit[] = [],
+  edits: Edit[] = [],
 ): Promise<Trace> {
   const target = { exhibit, variant, sources: null };
   const result = queue.then(() => engine.trace({ kind: "what-if", target, plan, edits }));

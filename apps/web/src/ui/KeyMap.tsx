@@ -42,7 +42,6 @@ export function KeyMap({ onClose }: { onClose: () => void }) {
     return () => element.close();
   }, []);
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes a dialog by itself
     <dialog
       ref={dialog}
       class="key-map"
@@ -100,5 +99,5 @@ function Sign({ shape, trouble }: { shape: GlyphShape; trouble: boolean }) {
     if (ctx === null) return;
     paintGlyph(ctx, { shape, trouble, event: 0, x: 12, y: 11, count: 1, lit: true }, palette);
   }, [palette, shape, trouble]);
-  return <canvas ref={canvas} aria-hidden="true" style={{ width: "24px", height: "22px" }} />;
+  return <canvas ref={canvas} style={{ width: "24px", height: "22px" }} />;
 }

@@ -1,12 +1,12 @@
 import harnessUrl from "virtual:harness";
 import type { Plan, Trace } from "badluck";
 import { BadInput, parseJson, parsePlan, parseTrace } from "../model/parse.ts";
-import type { Job } from "./protocol.ts";
+import type { Job, Tally } from "./protocol.ts";
 
 /** What a job tells while it runs, after checking. */
 export type Update =
-  | { type: "searching"; runs: number; events: number; states: number; plan: Plan }
-  | { type: "exhausted"; runs: number; events: number; states: number }
+  | ({ type: "searching"; plan: Plan } & Tally)
+  | ({ type: "exhausted" } & Tally)
   | { type: "trace"; trace: Trace }
   | {
       type: "shrinking";
@@ -235,8 +235,13 @@ function count(value: unknown): number {
   if (!Number.isSafeInteger(value) || (value as number) < 0) throw new BadInput("not a count");
   return value as number;
 }
-function counts({ runs, events, states }: Record<string, unknown>) {
-  return { runs: count(runs), events: count(events), states: count(states) };
+function counts({ runs, events, states, undecided }: Record<string, unknown>): Tally {
+  return {
+    runs: count(runs),
+    events: count(events),
+    states: count(states),
+    undecided: count(undecided),
+  };
 }
 function text(value: unknown, limit: number): string {
   if (typeof value !== "string") throw new BadInput("not text");

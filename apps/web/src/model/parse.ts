@@ -199,7 +199,8 @@ export function parseTrace(value: unknown): Trace {
   need(
     isObject(stats) &&
       ["steps", "time", "sent", "delivered", "dropped"].every((key) => isNumber(stats[key])) &&
-      isNames(stats.unusedFaults),
+      isNames(stats.unusedFaults) &&
+      ["ok", "violation", "unknown", null, undefined].includes(stats.linearizability as string),
     "the trace's statistics are malformed",
   );
   return {

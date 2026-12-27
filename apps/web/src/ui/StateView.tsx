@@ -13,14 +13,16 @@ const MOST_ROWS = 200;
 
 /** A value, with what differs from the one before it marked by sign, weight and rule. */
 export function StateView({ before, after }: { before: Json | undefined; after: Json }) {
-  const rows = useMemo(
-    () => diffJson(before === undefined ? after : before, after),
-    [before, after],
-  );
+  const rows = useMemo(() => {
+    const all = diffJson(before === undefined ? after : before, after);
+    // The outermost brackets say nothing, unless the whole value was replaced by another kind.
+    const [first, last] = [all[0], all.at(-1)];
+    const wrapped = first?.bracket != null && last?.depth === 0 && first.change === "same";
+    return wrapped ? all.slice(1, -1).map((row) => ({ ...row, depth: row.depth - 1 })) : all;
+  }, [before, after]);
   return (
     <div class="state">
       {rows.slice(0, MOST_ROWS).map((row, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: rows have no identity of their own
         <Row key={i} row={row} />
       ))}
       {rows.length > MOST_ROWS && <p class="note">{rows.length - MOST_ROWS} more lines</p>}

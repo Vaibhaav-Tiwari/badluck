@@ -1,8 +1,9 @@
 import { type Exhibit, exhibits } from "@badluck/museum";
-import type { Plan, PlanEdit, Trace } from "badluck";
+import type { Plan, Trace } from "badluck";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { museumSources, runMuseum } from "../engine/museum.ts";
 import type { Target } from "../engine/protocol.ts";
+import type { Edit } from "../model/edits.ts";
 import type { CaseFile } from "../model/parse.ts";
 import { Debugger } from "./Debugger.tsx";
 import { Editor } from "./Editor.tsx";
@@ -44,7 +45,7 @@ export function LiveRun({
 }) {
   const [result, retry] = useMuseumRun(slug, variant, plan);
   const rerun = useCallback(
-    (trace: Trace, edits: PlanEdit[]) => runMuseum(slug, variant, trace.plan, edits),
+    (trace: Trace, edits: Edit[]) => runMuseum(slug, variant, trace.plan, edits),
     [slug, variant],
   );
   if (result === null) return <p class="loading">Running it now, in your browser…</p>;
@@ -196,6 +197,7 @@ function OwnCode() {
           <a href={`#/playground/${opening.slug}`}>Try it here first</a>, with nothing to install.
         </p>
       </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: a field set is for forms */}
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: scrolls sideways on small screens */}
       <pre tabIndex={0} role="group" aria-label="Example scenario">
         <code>{SAMPLE}</code>
