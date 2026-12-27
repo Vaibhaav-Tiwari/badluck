@@ -3,6 +3,7 @@ import { describeFault, explain } from "./explain.ts";
 import { run } from "./run.ts";
 import { type SearchOptions, search } from "./search.ts";
 import { shrink } from "./shrink.ts";
+import { thrownAt } from "./thrown-at.ts";
 import type { AnyScenario, Op, Plan, Trace } from "./types.ts";
 
 export interface CheckOptions extends Pick<SearchOptions, "seed" | "strategy" | "signal"> {
@@ -24,14 +25,15 @@ export interface CheckResult {
 /** A check of the scenario failed. The message tells the whole story. */
 export class ViolationError extends Error {
   /** The shrunk trace. */
-  readonly trace: Trace;
+  declare readonly trace: Trace;
   /** Whether removing any one fault or operation was tried and made the violation disappear. */
   readonly oneMinimal: boolean;
 
   constructor(message: string, trace: Trace, oneMinimal: boolean) {
     super(message);
     this.name = "ViolationError";
-    this.trace = trace;
+    // Test runners print the properties of an error, which would bury the message.
+    Object.defineProperty(this, "trace", { value: trace, enumerable: false });
     this.oneMinimal = oneMinimal;
   }
 }
@@ -97,8 +99,10 @@ function tell(trace: Trace, found: string, oneMinimal: boolean): string {
   const { summary, steps, omitted } = explain(trace);
   const parts = [...plan.ops.map(describeOp), ...plan.faults.map(describeFault)];
   const width = Math.max(...steps.map(({ t }) => String(t).length));
+  const place = trace.violation === null ? null : thrownAt(trace.violation);
   return [
     summary,
+    ...(place === null ? [] : [`Thrown at ${place}`]),
     "",
     parts.length === 0
       ? `It happens without any operation or fault${found}.`

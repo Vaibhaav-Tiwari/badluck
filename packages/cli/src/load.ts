@@ -106,16 +106,11 @@ function choose(file: string, module: Record<string, unknown>, name: string | nu
   );
 }
 
+/** Whether this is meant to be a scenario. The engine says what is wrong with it, if anything. */
 function isScenario(value: unknown): value is AnyScenario {
   if (typeof value !== "object" || value === null) return false;
-  const { name, nodes, client, workload, duration } = value as Record<string, unknown>;
-  return (
-    typeof name === "string" &&
-    typeof nodes === "object" &&
-    typeof client === "function" &&
-    typeof workload === "function" &&
-    typeof duration === "number"
-  );
+  const { nodes, client } = value as Record<string, unknown>;
+  return typeof nodes === "object" && nodes !== null && typeof client === "function";
 }
 
 export function readCase(path: string): CaseFile {

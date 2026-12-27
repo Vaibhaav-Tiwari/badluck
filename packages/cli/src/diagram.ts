@@ -73,9 +73,14 @@ export function diagram(
     out.push(role === null ? text : paint(text, role));
   }
   if (skipped > 0) out.push(paint(line("⋮", canvas().join(""), `${skipped} not shown`), "dim"));
-  if (trace.violation !== null) {
+  // An exception is an event, and has its own row.
+  if (trace.violation !== null && trace.violation.kind !== "exception") {
     const { t, kind, name } = trace.violation;
-    const what = kind === "exception" ? name : `"${name}" is violated`;
+    const what = {
+      invariant: `"${name}" is violated`,
+      eventually: `"${name}" does not hold`,
+      linearizability: "not linearizable",
+    }[kind];
     out.push(paint(line(String(t), canvas().join(""), `✗ ${what}`), "bad"));
   }
   return out.join("\n");
@@ -107,15 +112,25 @@ function isVisible(event: TraceEvent): boolean {
   }
 }
 
-/** If there are too many rows, those that matter to the explanation, and then the latest. */
+/** Rows shown before and after one that matters, as in a diff. */
+const CONTEXT = 4;
+
+/** If there are too many rows, those that matter to the explanation, and then their neighbours. */
 function choose(trace: Trace, rows: TraceEvent[], maxRows: number): TraceEvent[] {
   if (rows.length <= maxRows) return rows;
   const matters = new Set(explain(trace, { maxSteps: maxRows }).steps.map(({ event }) => event));
-  const first = rows.filter(({ id }) => matters.has(id));
-  const rest = rows.filter(({ id }) => !matters.has(id));
-  const room = Math.max(0, maxRows - first.length);
-  const kept = new Set([...first.slice(-maxRows), ...(room > 0 ? rest.slice(-room) : [])]);
-  return rows.filter((event) => kept.has(event));
+  const first = rows.flatMap(({ id }, i) => (matters.has(id) ? [i] : [])).slice(-maxRows);
+  // Not every violation has a row that led to it. The end of the run is always of interest then.
+  if (first.length === 0) first.push(rows.length - 1);
+  const kept = new Set(first);
+  for (let distance = 1; distance <= CONTEXT; distance++) {
+    for (const i of [...first].reverse()) {
+      for (const near of [i - distance, i + distance]) {
+        if (kept.size < maxRows && rows[near] !== undefined) kept.add(near);
+      }
+    }
+  }
+  return rows.filter((_, i) => kept.has(i));
 }
 
 function applyState(state: Map<string, LaneState>, event: TraceEvent): void {

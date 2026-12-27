@@ -161,6 +161,13 @@ describe("run", () => {
     expect(text).toContain("oops");
     expect(text).not.toContain("throws.ts:");
     expect(text).not.toContain(dir);
+    // A person who can see the code is told the line.
+    for (const command of [
+      ["run", "throws.ts"],
+      ["replay", output.caseFile],
+    ]) {
+      expect(badluck(command).stdout).toContain("thrown at throws.ts:2:63\n");
+    }
   });
 
   test("is reproducible, and the seed matters", () => {
@@ -297,6 +304,22 @@ describe("run", () => {
     expect(json(["replay", output.caseFile]).output.reproduced).toBe(true);
     expect(json(["shrink", output.caseFile]).status).toBe(1);
     expect(performance.now() - started).toBeLessThan(20_000);
+  });
+
+  test("a misspelled property is named, whichever it is", () => {
+    const write = (from: string) =>
+      writeFileSync(
+        join(dir, "typo.ts"),
+        `import ledger from "./ledger.ts";
+         const { ${from}, ...rest } = ledger;
+         export default { ...rest, ${from}s: ${from} };`,
+      );
+    for (const name of ["duration", "workload", "name"]) {
+      write(name);
+      const { status, stderr } = badluck(["run", "typo.ts"]);
+      expect(status).toBe(2);
+      expect(stderr).toContain(`unknown property "${name}s"`);
+    }
   });
 
   test("a file with several scenarios needs a choice", () => {

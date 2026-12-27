@@ -293,6 +293,7 @@ describe("bad input", () => {
     ["a window that is a number", { faults: { window: 5 } }, /window/],
     ["an unknown disk mode", { faults: { crash: { max: 1, disk: ["lost"] } } }, /"lost"/],
     ["an unknown property", { invariant: { x: () => "bad" } }, /"invariant"/],
+    ["a missing name", { name: undefined }, /name must be/],
     ["a check that is not a function", { invariants: { x: true } }, /invariants.*"x"/],
     ["a model that is not one", { model: { step: () => false } }, /model/],
   ])("%s in a scenario is refused, not ignored", async (_name, parts, message) => {

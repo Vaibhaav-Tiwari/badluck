@@ -58,6 +58,7 @@ export function validateScenario(scenario: AnyScenario): void {
     unknown === undefined,
     `unknown property "${unknown}"; it may have ${PROPERTIES.join(", ")}`,
   );
+  need(typeof scenario.name === "string", "name must be a string");
   for (const key of ["client", "workload"] as const) {
     need(typeof scenario[key] === "function", `${key} must be a function`);
   }

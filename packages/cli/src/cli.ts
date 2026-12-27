@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs, styleText } from "node:util";
-import { describeFault, describeOp, explain, type Trace } from "badluck";
+import { describeFault, describeOp, explain, type Trace, thrownAt } from "badluck";
 import { diagram, type Paint } from "./diagram.ts";
 import { type CaseFile, findExhibit, parseSource, readCase, type Source } from "./load.ts";
 import { HarnessError, replayInWorker, searchInWorkers, shrinkInWorker } from "./pool.ts";
@@ -434,9 +435,11 @@ function failure(trace: Trace, shrunk: CaseFile["shrunk"]): string {
   const { steps, omitted } = explain(trace);
   const width = Math.max(...steps.map(({ t }) => String(t).length));
   const qualifier = shrunk?.oneMinimal ? " Without any one of these it does not happen." : "";
+  const place = thrownAt(trace.violation!);
   return [
     paint(`✗ ${headline}`, "bad"),
     `  ${message} (at ${t} ms)`,
+    ...(place === null ? [] : [`  thrown at ${nearby(place)}`]),
     "",
     parts.length === 0
       ? "It happens without any operation or fault."
@@ -452,6 +455,15 @@ function failure(trace: Trace, shrunk: CaseFile["shrunk"]): string {
         `  ${paint(`${String(t).padStart(width)} ms`, "dim")}  ${text} ${paint(`#${event}`, "dim")}`,
     ),
   ].join("\n");
+}
+
+/** A place in the code, by a path relative to here if that is shorter. */
+function nearby(place: string): string {
+  if (!place.startsWith("file://")) return place;
+  const [, url = "", position = ""] = /^(.*?)(:\d+:\d+)$/.exec(place) ?? [];
+  const path = fileURLToPath(url);
+  const local = relative(process.cwd(), path);
+  return `${local.length < path.length ? local : path}${position}`;
 }
 
 const STYLES = { bad: "red", good: "green", dim: "dim", title: "bold" } as const;

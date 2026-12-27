@@ -28,5 +28,6 @@ export { replay } from "./replay.ts";
 export { type RunOptions, run } from "./run.ts";
 export { type AbortSignalLike, type Progress, type SearchOptions, search } from "./search.ts";
 export { type Removal, type ShrinkOptions, type ShrinkStep, shrink } from "./shrink.ts";
+export { thrownAt } from "./thrown-at.ts";
 export type * from "./types.ts";
 export { editPlan, type PlanEdit, whatIf } from "./what-if.ts";

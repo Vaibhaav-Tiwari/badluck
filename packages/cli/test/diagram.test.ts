@@ -63,6 +63,34 @@ test("fits the width and the number of rows, and says what it left out", async (
   }
 });
 
+test("a long run is shown around what matters, not by its uneventful end", async () => {
+  const chatty: AnyScenario = {
+    ...relay,
+    nodes: {
+      a: async (env) => {
+        for (;;) {
+          await env.sleep(1);
+          env.send("b", { type: "hello" });
+        }
+      },
+      b: (env) => env.onMessage(() => {}),
+    },
+    client: async () => null,
+    eventually: { fine: () => "not fine" },
+  };
+  const crash = { kind: "crash", node: "b", restartAfter: 1, disk: "keep" } as const;
+  const faults = [{ id: "crash1", at: 60, ...crash }];
+  const ops = [{ id: "op1", client: "alice", at: 30, input: null }];
+  const lines = diagram(await run(chatty, plan({ faults, ops }))).split("\n");
+  const at = (text: string) => lines.findIndex((line) => line.includes(text));
+  for (const text of ["op1 starts", "b crashes", "b restarts"]) {
+    // With what came right before and after.
+    expect(lines[at(text) - 1]).toMatch(/hello|crashes/);
+  }
+  expect(lines.filter((line) => line.includes("hello")).length).toBeLessThanOrEqual(24);
+  expect(lines.at(-1)).toContain('✗ "fine" does not hold');
+});
+
 test("every exhibit can be drawn", async () => {
   for (const { broken, plan } of exhibits) {
     const text = diagram(await run(broken, plan));

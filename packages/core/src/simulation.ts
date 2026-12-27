@@ -80,6 +80,11 @@ interface Machine {
 
 /** ms → µs */
 const us = (ms: number) => Math.round(ms * 1000);
+/** Leaves out the engine's own part of a stack trace. Not every JavaScript engine has it. */
+const { captureStackTrace } = Error as {
+  captureStackTrace?: (error: Error, below?: (...args: never[]) => unknown) => void;
+};
+
 /** µs → ms */
 const ms = (us: number) => us / 1000;
 
@@ -984,7 +989,8 @@ export class Simulation {
   }
 
   #diskOf(machine: Machine, process: Process): Disk {
-    const perform = <R>(op: DiskOp): Promise<R> =>
+    /** `caller` is the method that user code called: where its stack trace should begin. */
+    const perform = <R>(op: DiskOp, caller?: (...args: never[]) => unknown): Promise<R> =>
       new Promise<R>((resolve, reject) => {
         if (!this.#admit(process)) return;
         for (const [name, value] of Object.entries(op)) {
@@ -994,6 +1000,9 @@ export class Simulation {
         const started = this.#emit(machine.id, this.#cause, { kind: "disk", ...op });
         const pending = machine.disk.begin(op);
         const { error } = pending;
+        // Made here and not when it is thrown, because now the stack still leads to the user's code.
+        const failure = error === null ? null : new Error(error);
+        if (failure !== null) captureStackTrace?.(failure, caller);
         const isSync = op.op === "fsync" || op.op === "syncDir";
         this.#at(this.#now + (isSync ? this.#diskTime.sync : this.#diskTime.op), () => {
           if (!process.alive) return "nothing";
@@ -1003,22 +1012,23 @@ export class Simulation {
           const outcome = this.#whenRunning(process, () => {
             this.#cause = done;
             this.#currentLane = process.lane;
-            if (error === null) resolve(pending.result as R);
-            else reject(new Error(error));
+            if (failure === null) resolve(pending.result as R);
+            else reject(failure);
             return "ran";
           });
           return outcome === "ran" ? "ran" : "changed";
         });
       });
-    return Object.freeze({
+    const disk: Disk = {
       read: (path: string) => perform<string | null>({ op: "read", path }),
       write: (path: string, data: string) => perform<void>({ op: "write", path, data }),
       append: (path: string, data: string) => perform<void>({ op: "append", path, data }),
-      fsync: (path: string) => perform<void>({ op: "fsync", path }),
-      rename: (path: string, to: string) => perform<void>({ op: "rename", path, to }),
+      fsync: (path: string) => perform<void>({ op: "fsync", path }, disk.fsync),
+      rename: (path: string, to: string) => perform<void>({ op: "rename", path, to }, disk.rename),
       remove: (path: string) => perform<void>({ op: "remove", path }),
       list: () => perform<string[]>({ op: "list" }),
       syncDir: () => perform<void>({ op: "syncDir" }),
-    });
+    };
+    return Object.freeze(disk);
   }
 }

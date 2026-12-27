@@ -2,6 +2,7 @@ import { BadluckError } from "./errors.ts";
 import { replay } from "./replay.ts";
 import { run } from "./run.ts";
 import type { AbortSignalLike } from "./search.ts";
+import { thrownAt } from "./thrown-at.ts";
 import type { AnyScenario, Fault, Op, Plan, Trace, TraceEvent, Violation } from "./types.ts";
 
 export interface ShrinkOptions {
@@ -246,20 +247,8 @@ class Shrinker {
 /** Two bugs that both throw an `Error` are not the same violation. */
 function isSame(a: Violation, b: Violation): boolean {
   if (a.kind !== b.kind || a.name !== b.name) return false;
-  const [here, there] = [origin(a), origin(b)];
+  const [here, there] = [thrownAt(a), thrownAt(b)];
   return here === null || there === null || here === there;
-}
-
-/** The place in user code that threw, as `file:line:column`, or `null` if it cannot be told. */
-function origin({ stack }: Violation): string | null {
-  const lines = (stack ?? "").split("\n");
-  // V8 puts the message first, whose lines are not frames. Other engines have only frames.
-  const frames = lines.filter((line) => /^\s*at /.test(line));
-  const places = (frames.length > 0 ? frames : lines).flatMap(
-    (line) => /([^\s(@]+:\d+:\d+)\)?$/.exec(line)?.[1] ?? [],
-  );
-  // Assertion libraries all throw from the same line.
-  return places.find((place) => !/^node:|\/node_modules\//.test(place)) ?? places[0] ?? null;
 }
 
 function elementsOf(plan: Plan): Element[] {

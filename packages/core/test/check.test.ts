@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { check, models, type Plan, run, ViolationError } from "../src/index.ts";
+import { check, models, type Plan, run, thrownAt, ViolationError } from "../src/index.ts";
 import { reorder, wal } from "./bugs.ts";
 import { sim } from "./helpers.ts";
 
@@ -15,6 +15,8 @@ test("resolves with what was done if nothing was found", async () => {
 test("rejects with a readable, shrunk failure", async () => {
   const error: ViolationError = await check(wal, { runs: 500 }).catch((e) => e);
   expect(error).toBeInstanceOf(ViolationError);
+  // Test runners print those, and a trace is long.
+  expect(Object.keys(error)).not.toContain("trace");
   expect(error.oneMinimal).toBe(true);
   expect(error.trace.violation!.name).toBe("confirmed entries stay");
   expect(error.message.replace(/ in run \d+/, " in run N")).toMatchInlineSnapshot(`
@@ -114,4 +116,14 @@ test("works in node:test", () => {
   } finally {
     rmSync(dir, { recursive: true });
   }
+});
+
+test("says which line threw, also if the disk refused what it asked for", async () => {
+  const sync = (path: string) =>
+    sim({ nodes: { n: async (env) => void (await env.disk.fsync(path)) } });
+  const error: ViolationError = await check(sync("nope")).catch((e) => e);
+  const line = Number(/check\.test\.ts:(\d+):\d+$/.exec(thrownAt(error.trace.violation!)!)![1]);
+  const source = readFileSync(new URL(import.meta.url), "utf8").split("\n");
+  expect(source[line - 1]).toContain("env.disk.fsync(path)");
+  expect(error.message).toContain(`Thrown at ${thrownAt(error.trace.violation!)}\n`);
 });
