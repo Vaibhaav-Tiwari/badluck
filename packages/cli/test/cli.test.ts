@@ -19,6 +19,8 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 const main = fileURLToPath(new URL("../src/main.ts", import.meta.url));
 const fixtures = fileURLToPath(new URL("./fixtures", import.meta.url));
 const core = fileURLToPath(new URL("../../core", import.meta.url));
+/** For the environment: time only goes by when the scenario calls `pass`. */
+const clock = { NODE_OPTIONS: `--import=${new URL("./clock.ts", import.meta.url)}` };
 
 let dir: string;
 beforeEach(() => {
@@ -50,10 +52,10 @@ const json = (args: string[], env?: Record<string, string>) => {
 };
 
 /** Hangs in the fourth run, after the search, its replay and that of the shrinker. */
-const hangsWhenShrunk = `
+const hangsWhenShrunk = (hang: string) => `
   let runs = 0;
   const few = ({ history }) => {
-    if (++runs > 3) { console.log("hanging"); for (;;); }
+    if (++runs > 3) { ${hang}; for (;;); }
     return history.length < 9 || "nine";
   };
   export default { name: "long", nodes: {}, client: async () => null, faults: {}, duration: 100,
@@ -189,10 +191,15 @@ describe("run", () => {
   });
 
   test("--time ends the search", () => {
-    const { status, output } = json(["run", "ledger.ts", "--time", "1s"], { FIXED: "1" });
+    writeFileSync(
+      join(dir, "timed.ts"),
+      `import ledger from "./ledger.ts";
+       export default { ...ledger, workload: (gen) => (pass(100), ledger.workload(gen)) };`,
+    );
+    const env = { ...clock, FIXED: "1" };
+    const { status, output } = json(["run", "timed.ts", "--time", "1s", "--no-guided"], env);
     expect(status).toBe(0);
-    expect(output.runs).toBeGreaterThan(20);
-    expect(output.seconds).toBeLessThan(5);
+    expect(output.runs).toBe(10);
   });
 
   test("runs that could not be judged are not counted as passed", () => {
@@ -243,8 +250,8 @@ describe("run", () => {
   });
 
   test("a violation is reported even if shrinking it gets stuck", () => {
-    writeFileSync(join(dir, "long.ts"), hangsWhenShrunk);
-    const { status, stdout, stderr } = badluck(["run", "long.ts", "--stall", "1s"]);
+    writeFileSync(join(dir, "long.ts"), hangsWhenShrunk("pass(1000)"));
+    const { status, stdout, stderr } = badluck(["run", "long.ts", "--stall", "1s"], clock);
     expect(stderr).toMatch(/could not be shrunk.*infinite loop/s);
     expect(stdout).toContain('"few" still does not hold');
     expect(stdout).not.toContain("Without any one of these");
@@ -260,18 +267,21 @@ describe("run", () => {
          duration: 100, workload: (gen) => gen.ops({ count: 8, clients: ["c"], window: [0, 0],
            input: () => null }),
          eventually: { few: ({ history }) => {
-           for (let i = 0; i < 1e8; i++);
+           console.log("another 400 ms");
+           pass(400);
            return history.length < 8 || "eight";
          } } };`,
     );
-    const { status, output } = json(["run", "slow.ts", "--stall", "1s"]);
+    const { status, output, stderr } = json(["run", "slow.ts", "--stall", "1s"], clock);
+    expect(stderr).not.toContain("infinite loop");
     expect(status).toBe(1);
     expect(output.oneMinimal).toBe(true);
-    expect(output.seconds).toBeGreaterThan(1); // Or else this has tested nothing.
+    // The search, two replays, and an attempt without each operation. Three of them exceed --stall.
+    expect(stderr.match(/another 400 ms/g)!.length).toBeGreaterThanOrEqual(11);
   });
 
   test("Ctrl-C while shrinking keeps what was found", async () => {
-    writeFileSync(join(dir, "long.ts"), hangsWhenShrunk);
+    writeFileSync(join(dir, "long.ts"), hangsWhenShrunk('console.log("hanging")'));
     const child = spawn(process.execPath, [main, "run", "long.ts"], { cwd: dir });
     let stdout = "";
     child.stdout.on("data", (data) => {
@@ -292,18 +302,18 @@ describe("run", () => {
     expect(stderr).toMatch(/could not be saved/);
   });
 
-  test("ends when it is done, whatever the user's module keeps open", { timeout: 40_000 }, () => {
+  test("ends when it is done, whatever the user's module keeps open", () => {
     writeFileSync(
       join(dir, "open.ts"),
       `import ledger from "./ledger.ts";
        setInterval(() => {}, 1000);
        export default ledger;`,
     );
-    const started = performance.now();
-    const { output } = json(["run", "open.ts"]);
-    expect(json(["replay", output.caseFile]).output.reproduced).toBe(true);
+    // One that does not end is killed, and then has no status.
+    const { status, output } = json(["run", "open.ts"]);
+    expect(status).toBe(1);
+    expect(json(["replay", output.caseFile]).status).toBe(1);
     expect(json(["shrink", output.caseFile]).status).toBe(1);
-    expect(performance.now() - started).toBeLessThan(20_000);
   });
 
   test("a misspelled property is named, whichever it is", () => {

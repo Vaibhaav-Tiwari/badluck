@@ -31,7 +31,7 @@ function blockAfter(marker: string) {
   return block;
 }
 
-test("the failure is the one that the example gives", { timeout: 30_000 }, async () => {
+test("the failure is the one that the example gives", async () => {
   const { code, stdout } = await badluck("run", join(root, "examples/likes.scenario.ts"));
   expect(code).toBe(1);
   expect(stdout).toContain(blockAfter("output: run examples/likes.scenario.ts"));

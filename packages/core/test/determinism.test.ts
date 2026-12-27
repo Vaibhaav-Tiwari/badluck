@@ -64,9 +64,7 @@ test("different seeds give different traces", async () => {
   expect(hashes.size).toBe(50);
 });
 
-test("property: any plan replays to the same trace, and the trace is well-formed", {
-  timeout: 30_000,
-}, async () => {
+test("property: any plan replays to the same trace, and the trace is well-formed", async () => {
   await fc.assert(
     fc.asyncProperty(anyPlan, async (plan) => {
       const trace = await run(stress, plan);
@@ -162,7 +160,7 @@ test("property: diskAt agrees with what nodes read back", async () => {
 const script = fileURLToPath(new URL("../scripts/hashes.ts", import.meta.url));
 const hasBun = spawnSync("bun", ["--version"]).status === 0;
 
-test.skipIf(!hasBun)("Node and Bun produce the same hashes", { timeout: 30_000 }, () => {
+test.skipIf(!hasBun)("Node and Bun produce the same hashes", () => {
   const print = (runtime: string) => execFileSync(runtime, [script, "50"], { encoding: "utf8" });
   const inNode = print(process.execPath);
   expect(inNode.trim().split("\n")).toHaveLength(50);
