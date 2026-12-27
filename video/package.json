@@ -1,0 +1,25 @@
+{
+  "name": "@badluck/film",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json",
+    "film": "node scripts/render.ts",
+    "frames": "node scripts/frames.ts",
+    "palette": "node scripts/palette.ts"
+  },
+  "dependencies": {
+    "@badluck/museum": "workspace:*",
+    "badluck": "workspace:*"
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource-variable/besley": "^6.0.0",
+    "@playwright/test": "1.66.0",
+    "@types/node": "catalog:",
+    "vite": "catalog:"
+  }
+}
