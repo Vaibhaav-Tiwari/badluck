@@ -281,6 +281,31 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  video:
+    dependencies:
+      '@badluck/museum':
+        specifier: workspace:*
+        version: link:../packages/museum
+      badluck:
+        specifier: workspace:*
+        version: link:../packages/core
+    devDependencies:
+      '@fontsource-variable/archivo':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@fontsource-variable/besley':
+        specifier: ^6.0.0
+        version: 6.0.0
+      '@playwright/test':
+        specifier: 1.66.0
+        version: 1.66.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.6(@types/node@26.6.12)
+
 packages:
 
   '@antithesishq/bombadil@0.7.10':

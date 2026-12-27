@@ -2,6 +2,7 @@ packages:
   - packages/*
   - apps/*
   - examples
+  - video
 
 catalog:
   "@types/node": ^26.6.12
