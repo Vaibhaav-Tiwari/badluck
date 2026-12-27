@@ -154,8 +154,13 @@ export async function replayInWorker(
   trace: Trace,
   limits: Limits,
 ): Promise<{ trace: Trace; reproduced: boolean }> {
-  const { result } = start({ do: "replay", source, trace }, limits, () => {});
-  return (await result) as Extract<Message, { type: "replayed" }>;
+  const { result, stop } = start({ do: "replay", source, trace }, limits, () => {});
+  try {
+    return (await result) as Extract<Message, { type: "replayed" }>;
+  } finally {
+    // The user's module may keep the thread alive, for example with a timer.
+    stop();
+  }
 }
 
 function sum(values: number[]): number {

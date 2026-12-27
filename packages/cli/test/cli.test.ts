@@ -244,6 +244,20 @@ describe("run", () => {
     expect(stderr).toMatch(/could not be saved/);
   });
 
+  test("ends when it is done, whatever the user's module keeps open", { timeout: 40_000 }, () => {
+    writeFileSync(
+      join(dir, "open.ts"),
+      `import ledger from "./ledger.ts";
+       setInterval(() => {}, 1000);
+       export default ledger;`,
+    );
+    const started = performance.now();
+    const { output } = json(["run", "open.ts"]);
+    expect(json(["replay", output.caseFile]).output.reproduced).toBe(true);
+    expect(json(["shrink", output.caseFile]).status).toBe(1);
+    expect(performance.now() - started).toBeLessThan(20_000);
+  });
+
   test("a file with several scenarios needs a choice", () => {
     const { status, stderr } = badluck(["run", "several.ts"]);
     expect(status).toBe(2);
