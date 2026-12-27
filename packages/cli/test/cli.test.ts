@@ -188,6 +188,47 @@ describe("run", () => {
     expect(output.seconds).toBeLessThan(5);
   });
 
+  test("runs that could not be judged are not counted as passed", () => {
+    const source = (workload: string) => `
+      const inputs = [...Array(12).keys(), "read"];
+      const hard = inputs.map((input) => ({ id: "op" + input, client: "c", at: 0, input }));
+      export default { name: "hard", nodes: {}, faults: {}, duration: 100, workload: ${workload},
+        client: (env, { input }) => (input === "read" ? ["never"] : env.sleep(1e6)),
+        model: { initial: () => [], step: (s, i) => i !== "read" && { state: [...s, i] } } };`;
+    writeFileSync(join(dir, "hard.ts"), source("() => hard"));
+    const all = json(["run", "hard.ts", "--runs", "2"]);
+    expect(all).toMatchObject({ status: 2, output: { result: "error", code: "undecided" } });
+
+    writeFileSync(join(dir, "hard.ts"), source("(gen) => (gen.bool() ? hard : [])"));
+    const { output } = json(["run", "hard.ts", "--runs", "6", "--no-guided"]);
+    expect(output).toMatchObject({ result: "none", runs: 6 });
+    expect(output.undecided).toBeGreaterThan(0);
+    expect(output.undecided).toBeLessThan(6);
+    const { status, stdout } = badluck(["run", "hard.ts", "--runs", "6", "--no-guided"]);
+    expect(status).toBe(0);
+    expect(stdout).toContain(`In ${output.undecided} of them the linearizability checker gave up`);
+  });
+
+  test("claims that each part is needed only if that was tried", () => {
+    const claim = "Without any one of these";
+    const asFound = badluck(["run", "ledger.ts", "--no-shrink"]).stdout;
+    expect(asFound).toContain("What it takes.");
+    expect(asFound).not.toContain(claim);
+
+    const { caseFile } = json(["run", "ledger.ts"]).output;
+    expect(badluck(["replay", caseFile]).stdout).toContain(claim);
+    // It was tried with other code.
+    const file = join(dir, "ledger.ts");
+    const text = readFileSync(file, "utf8");
+    writeFileSync(
+      file,
+      text.replace("env.observe(entries);", 'env.log("new");\n  env.observe(entries);'),
+    );
+    const changed = badluck(["replay", caseFile]).stdout;
+    expect(changed).toContain("the run differs from the saved one");
+    expect(changed).not.toContain(claim);
+  });
+
   test("a search that ran out of time before the first run did not pass", () => {
     const { status, output } = json(["run", "ledger.ts", "--time", "0.0001ms"]);
     expect(status).toBe(2);

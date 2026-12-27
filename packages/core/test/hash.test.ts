@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import { hashTrace } from "../src/hash.ts";
 import { run } from "../src/index.ts";
 import { type AnyEnv, plan, sim } from "./helpers.ts";
 
@@ -42,4 +43,14 @@ test("the wording of an engine's own errors does not matter, their class does", 
   const { hash } = await run(throwing(new TypeError("x is not a function")), plan());
   expect((await run(throwing(new TypeError("x is undefined")), plan())).hash).toBe(hash);
   expect((await run(throwing(new RangeError("x")), plan())).hash).not.toBe(hash);
+});
+
+test("the hash covers the events, the history and the violation, each on its own", async () => {
+  const scenario = sim({ nodes: { a: () => {} }, eventually: { fine: () => "not fine" } });
+  const ops = [{ id: "op1", client: "c", at: 1, input: null }];
+  const { events, history, violation, hash } = await run(scenario, plan({ ops }));
+  expect(hashTrace(events, history, violation)).toBe(hash);
+  expect(hashTrace(events.slice(1), history, violation)).not.toBe(hash);
+  expect(hashTrace(events, [], violation)).not.toBe(hash);
+  expect(hashTrace(events, history, null)).not.toBe(hash);
 });

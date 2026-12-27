@@ -201,6 +201,37 @@ describe("does not say what the trace does not show", () => {
     );
   });
 
+  test("why a message was lost", async () => {
+    const lossy = { base: 5, jitter: 0, loss: 1 };
+    const scenario = sim({
+      ...failing,
+      nodes: { a: (env) => env.send("b", { type: "hi" }), b: (env) => env.onMessage(() => {}) },
+    });
+    const why = async (parts: Partial<Plan>, network = lossy) => {
+      const trace = await run({ ...scenario, network }, plan(parts));
+      return texts(trace).find((text) => text.includes("was lost"));
+    };
+    const crash: Fault = {
+      id: "c",
+      kind: "crash",
+      node: "b",
+      at: 1,
+      restartAfter: null,
+      disk: "keep",
+    };
+    const drop: Fault = { id: "d", kind: "drop", message: "a>b#hi#0" };
+    const calm = { ...lossy, loss: 0 };
+    expect(await why({ faults: [crash] }, calm)).toMatch(/lost, because b was down$/);
+    expect(await why({ faults: [drop] }, calm)).toMatch(/lost \(d\)$/);
+    expect(await why({ jitter: "seeded" })).toMatch(/lost by chance$/);
+  });
+
+  test("that a fault without effect had a part in it", async () => {
+    const fault: Fault = { id: "d", kind: "drop", message: "a>b#no-such#0" };
+    const trace = await run(sim(failing), plan({ faults: [fault] }));
+    expect(explain(trace).summary).toMatch(/^Without any injected fault/);
+  });
+
   test("that the network is whole while another split goes on", async () => {
     const scenario = sim({ ...failing, nodes: { a: () => {}, b: () => {} } });
     const cut = (id: string, at: number, duration: number): Fault => ({
