@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "files": [
     "dist"
@@ -14,10 +14,11 @@
     "badluck": "./dist/main.js"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
+    "@badluck/museum": "workspace:*",
     "badluck": "workspace:*"
   }
 }

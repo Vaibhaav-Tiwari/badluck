@@ -215,6 +215,9 @@ importers:
 
   packages/cli:
     dependencies:
+      '@badluck/museum':
+        specifier: workspace:*
+        version: link:../museum
       badluck:
         specifier: workspace:*
         version: link:../core
