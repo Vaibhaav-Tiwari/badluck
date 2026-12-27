@@ -302,16 +302,8 @@ async function museumList(options: Options): Promise<number> {
 
 async function museumShow(slug: string, options: Options): Promise<number> {
   const exhibit = await findExhibit(slug);
-  const { run } = await import("badluck");
-  const broken = await run(exhibit.broken, exhibit.plan);
-  const fixed = await run(exhibit.fixed, exhibit.plan);
-  const { kind, name } = broken.violation ?? {};
-  if (kind !== exhibit.violation.kind || name !== exhibit.violation.name) {
-    throw new HarnessError(`the exhibit "${slug}" does not fail as described`, null);
-  }
-  if (fixed.violation !== null) {
-    throw new HarnessError(`the fixed version of "${slug}" fails as well`, null);
-  }
+  const { demonstrate } = await import("./museum.ts");
+  const broken = await demonstrate(exhibit);
   const { title, summary, story, sources, plan } = exhibit;
   if (options.json) {
     const explanation = explain(broken);
