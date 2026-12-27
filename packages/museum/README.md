@@ -29,6 +29,7 @@ in `test/exhibits.test.ts` pick it up from there. They check that:
 
 - the pinned plan breaks the broken version with the stated violation, and not the fixed version;
 - removing any single fault or operation from the pinned plan makes the violation disappear;
+- `shrink` finds no smaller plan than the pinned one;
 - random plans break the broken version within `budget.broken` runs;
 - the fixed version survives `budget.fixed` random plans. This is evidence within that budget, not
   a proof.
@@ -36,6 +37,10 @@ in `test/exhibits.test.ts` pick it up from there. They check that:
 Then add a test to `test/mechanisms.test.ts` which checks that the broken version fails for the
 reason the story gives. Link only to sources you have opened and read, say what was simplified, and
 do not attribute a bug to a product unless the source does.
+
+The pinned plans were written by hand to match the scenario in the source, then run. They were also
+compared with plans from `search` and `shrink` (6 seeds of up to 4,000 runs per exhibit). None of
+those had fewer faults and operations, and some had more, so the hand-written ones were kept.
 
 ## How often random plans find the bugs
 
