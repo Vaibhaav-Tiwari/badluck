@@ -124,10 +124,15 @@ of this one, and keep it with your tests:
 
 ```ts
 import { check } from "badluck";
-import { test } from "node:test"; // or Vitest
+import { test } from "vitest"; // or "node:test"
+import scenario from "./counter.scenario.ts";
 
 test("survives bad luck", () => check(scenario, { runs: 500 }));
 ```
+
+`badluck run` and Vitest take your project as it is. With `node:test`, Node itself refuses `import` in `.ts` files
+if `package.json` says `"type": "commonjs"`, which newer versions of `npm init` write. Then run
+`npm pkg set type=module`, or name the test and the scenario `.mts`.
 
 Instead of invariants, or in addition, you can say what the system should look like from outside (a register,
 a key-value store, a queue...), and have the client history checked for

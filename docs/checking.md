@@ -16,6 +16,10 @@ import { scenario } from "./ledger.scenario.ts";
 test("survives bad luck", () => check(scenario, { runs: 500 }));
 ```
 
+`node --test` refuses `import` in `.ts` files if `package.json` has `"type": "commonjs"`, as newer versions of
+`npm init` write it. That happens before badluck is loaded. Run `npm pkg set type=module`, or name the test
+and what it imports `.mts`. Without any `type` it works, with a warning. Vitest needs none of this.
+
 `check` searches, shrinks what it finds, and rejects with a `ViolationError` that tells the story:
 
 ```

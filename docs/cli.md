@@ -102,6 +102,8 @@ There are no colours if `NO_COLOR` is set or the output is not a terminal.
 - **TypeScript** is run by Node, which removes types and does nothing else. Enums, namespaces,
   parameter properties and path aliases do not work, and imports need their file extension. Compile
   first if you need these.
+- **Modules.** A `.ts` or `.js` file with `import` or `export` statements is loaded as a module, whatever
+  `type` the `package.json` has. Other files stay CommonJS if Node takes them for that.
 - **Infinite loops.** Scenarios run in threads of their own. If nothing happens for a minute, the
   command gives up; change that with `--stall`.
 - **Which engine.** The project's own copy of `badluck` is used. If it has none, the one that came with

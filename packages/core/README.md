@@ -12,6 +12,9 @@ import { scenario } from "./my.scenario.ts";
 test("survives bad luck", () => check(scenario, { runs: 500 }));
 ```
 
+With `node:test`, `package.json` needs `"type": "module"`, or the files the extension `.mts`. Vitest does not
+care.
+
 `npx badluck init`, from [`@badluck/cli`](https://www.npmjs.com/package/@badluck/cli), writes a scenario to
 start from. Finding no violation is not a proof.
 

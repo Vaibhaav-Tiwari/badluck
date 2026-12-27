@@ -39,6 +39,7 @@ export async function load(source: Source): Promise<{ engine: Engine; scenario: 
   }
   const { file, scenario } = source;
   if (!existsSync(file)) throw new UsageError(`there is no file ${file}`);
+  recogniseModules();
   const engine = await engineOf(file);
   let module: Record<string, unknown>;
   try {
@@ -58,6 +59,37 @@ export async function load(source: Source): Promise<{ engine: Engine; scenario: 
     throw error;
   }
   return { engine, scenario: choose(file, module, scenario) };
+}
+
+let recognising = false;
+
+/**
+ * Node takes a file for CommonJS if the package.json says so, which is what `npm init` writes, and
+ * warns if there is no type. A file with an `import` or `export` statement can only be a module.
+ */
+function recogniseModules(): void {
+  if (recognising) return;
+  recognising = true;
+  registerHooks({
+    load(url, context, next) {
+      const extension = /^file:(?!.*\/node_modules\/).*\.([jt]s)(\?.*)?$/.exec(url)?.[1];
+      if (extension === undefined || context.format?.startsWith("module")) {
+        return next(url, context);
+      }
+      if (!isModule(readFileSync(new URL(url), "utf8"))) return next(url, context);
+      return next(url, { ...context, format: extension === "ts" ? "module-typescript" : "module" });
+    },
+  });
+}
+
+/** Comments, and strings, in which anything may look like a statement. */
+const NOT_CODE =
+  /\/\*[\s\S]*?\*\/|\/\/.*|`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g;
+
+function isModule(source: string): boolean {
+  // `import(...)` and `import.meta` are expressions; the first is fine in CommonJS.
+  const code = source.replace(NOT_CODE, (text) => (/^["'`]/.test(text) ? '""' : " "));
+  return /(?:^|;)\s*(import\s*["{*]|import\s+[\w$]|export\s*[{*]|export\s+[\w$])/m.test(code);
 }
 
 export async function findExhibit(slug: string) {
