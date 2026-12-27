@@ -29,11 +29,3 @@ export function causalPast(trace: Trace, roots: readonly number[]): Past {
   }
   return { has: (event) => lit[event] === 1, size };
 }
-
-/** The events a violation is about: the step after which it was seen. */
-export function violationRoots(trace: Trace): number[] {
-  const { violation, events } = trace;
-  if (violation === null) return [];
-  // The run stops at the end of the step, so whatever follows the event belongs to it.
-  return Array.from({ length: events.length - violation.event }, (_, i) => violation.event + i);
-}

@@ -139,6 +139,30 @@ test("a search that finds nothing says how far it looked, and no more", async ({
   await expect(page.getByText("No violation found in 150 runs.")).toBeVisible();
 });
 
+for (const part of ["**/sandbox.html", "**/harness*"]) {
+  test(`stopping before ${part.slice(3)} arrives leaves everything usable`, async ({ page }) => {
+    const errors = watchForErrors(page);
+    let release = () => {};
+    const stalled = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let asked = 0;
+    await page.route(part, async (route) => {
+      if (asked++ === 0) await stalled;
+      await route.continue().catch(() => {});
+    });
+    await page.goto(`./#/playground/${wal.slug}`);
+    await page.getByRole("button", { name: "Search" }).click();
+    await expect.poll(() => asked).toBe(1);
+    await page.getByRole("button", { name: "Stop" }).click();
+    await page.getByRole("button", { name: "Run the known plan" }).click();
+    release();
+    await expect(page.getByRole("heading", { name: /^Broken after/ })).toBeVisible();
+    await expect(page.locator("iframe")).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+}
+
 test("edited code is what runs, and a link carries it", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(`./#/playground/${wal.slug}`);

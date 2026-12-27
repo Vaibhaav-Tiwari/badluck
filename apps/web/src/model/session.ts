@@ -182,7 +182,8 @@ function counterpart(from: Trace, to: Trace, branch: Branch, event: number): num
   const last = to.events.length - 1;
   if (branch.divergence === null || event < branch.divergence) return Math.min(event, last);
   const { t } = from.events[event]!;
-  let id = Math.min(branch.divergence, last);
+  // The last event they share. What the other did instead may only come later.
+  let id = Math.max(0, Math.min(branch.divergence - 1, last));
   while (id < last && to.events[id + 1]!.t <= t) id++;
   return id;
 }

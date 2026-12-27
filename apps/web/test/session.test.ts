@@ -61,8 +61,8 @@ function check(session: Session) {
 }
 
 describe("whatever one does", () => {
-  test("the cursor stays within the trace and the view within the diagram", () => {
-    fc.assert(
+  test("the cursor stays within the trace and the view within the diagram", async () => {
+    await fc.assert(
       fc.property(fc.array(action(), { maxLength: 40 }), fc.nat(40), (actions, when) => {
         let session = openSession(trace);
         for (const [i, next] of actions.entries()) {
@@ -75,8 +75,8 @@ describe("whatever one does", () => {
     );
   });
 
-  test("closing a what-if restores exactly what was there before", () => {
-    fc.assert(
+  test("closing a what-if restores exactly what was there before", async () => {
+    await fc.assert(
       fc.property(
         fc.array(action(), { maxLength: 15 }),
         fc.array(action(), { maxLength: 15 }),
@@ -108,6 +108,25 @@ describe("two traces side by side", () => {
     expect(trace.events[original]!.t).toBeLessThanOrEqual(t);
     expect(trace.events[original + 1]?.t ?? Number.POSITIVE_INFINITY).toBeGreaterThan(t);
   });
+});
+
+test("at the split itself, the original waits at the last moment before it", async () => {
+  // A crash in a silence: the original has nothing at that time.
+  const gap = trace.events.findIndex(
+    ({ t }, i) => i > 100 && (trace.events[i + 1]?.t ?? 0) - t > 0.5 && t < 900,
+  );
+  const at = trace.events[gap]!.t + 0.25;
+  const edit = addFault(allFaults, {
+    kind: "crash",
+    node: "n3",
+    at,
+    restartAfter: 20,
+    disk: "lose-unsynced",
+  });
+  const crashed = await run(quorum, editPlan(allFaults, [edit]));
+  const session = reduce(openSession(trace), { type: "branch", trace: crashed, edits: [] });
+  expect(crashed.events[session.cursor.branch]).toMatchObject({ kind: "crash", t: at });
+  expect(session.cursor.original).toBe(gap);
 });
 
 test("moving by lane stays in the lane, changing lane changes it", () => {

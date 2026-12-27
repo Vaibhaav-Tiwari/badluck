@@ -75,7 +75,8 @@ export class Engine {
     try {
       await this.#start();
     } catch (error) {
-      this.kill();
+      // Unless something else was started since.
+      if (id === this.#jobs) this.kill();
       throw error;
     }
     if (id !== this.#jobs) throw new JobError("stopped", "Stopped.");
@@ -118,31 +119,33 @@ export class Engine {
   }
 
   async #open(): Promise<void> {
-    let code: string;
-    try {
-      code = await loadHarness();
-    } catch {
-      throw new JobError("load", "The engine could not be loaded. Check the connection and retry.");
-    }
+    const started = new Promise<void>((resolve, reject) => {
+      this.#signalReady = resolve;
+      this.#failStart = reject;
+    });
+    /** Waits, but no longer than until someone kills this attempt. */
+    const unlessKilled = <T>(step: Promise<T>) => Promise.race([step, started.then(() => step)]);
+
+    const code = await unlessKilled(
+      loadHarness().catch(() => {
+        const message = "The engine could not be loaded. Check the connection and retry.";
+        throw new JobError("load", message);
+      }),
+    );
     const frame = document.createElement("iframe");
     frame.setAttribute("sandbox", "allow-scripts");
     frame.title = "Sandbox for simulated programs";
     frame.hidden = true;
     frame.src = "sandbox.html";
     this.#frame = frame;
-    const loaded = new Promise<void>((resolve) => {
-      frame.addEventListener("load", () => resolve(), { once: true });
-    });
-    const started = new Promise<void>((resolve, reject) => {
-      this.#signalReady = resolve;
-      this.#failStart = reject;
-    });
     this.#watchdog = setTimeout(() => {
       this.kill(new JobError("load", "The sandbox did not start. This browser may not allow it."));
     }, START_PATIENCE);
+    const loaded = new Promise((resolve) => {
+      frame.addEventListener("load", resolve, { once: true });
+    });
     document.body.append(frame);
-    await loaded;
-    if (this.#frame !== frame) return started;
+    await unlessKilled(loaded);
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = ({ data }) => this.#receive(data);
     this.#port = port1;

@@ -41,8 +41,8 @@ describe("state diff", () => {
     return visible.length === 0 ? undefined : next();
   }
 
-  test("shows exactly the new value, and exactly the old one", () => {
-    fc.assert(
+  test("shows exactly the new value, and exactly the old one", async () => {
+    await fc.assert(
       fc.property(json(), json(), (before, after) => {
         const rows = diffJson(before, after);
         expect(read(rows, "after")).toEqual(after);
@@ -52,8 +52,8 @@ describe("state diff", () => {
     );
   });
 
-  test("marks nothing when nothing changed", () => {
-    fc.assert(
+  test("marks nothing when nothing changed", async () => {
+    await fc.assert(
       fc.property(json(), (value) => {
         expect(diffJson(value, copy(value)).every((row) => row.change === "same")).toBe(true);
       }),
@@ -164,7 +164,7 @@ describe("untrusted input", () => {
   test("whatever is changed in a trace, it is refused or still safe to index", async () => {
     const { indexTrace } = await import("../src/model/trace-index.ts");
     const small = copy({ ...trace, events: trace.events.slice(0, 60), violation: null });
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.nat(59),
         fc.constantFrom(
