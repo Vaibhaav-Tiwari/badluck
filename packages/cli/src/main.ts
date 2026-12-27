@@ -1,3 +1,4 @@
 #!/usr/bin/env node
-console.error("badluck: the command line is not implemented yet");
-process.exitCode = 1;
+import { main } from "./cli.ts";
+
+process.exitCode = await main(process.argv.slice(2));

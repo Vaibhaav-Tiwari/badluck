@@ -1,0 +1,348 @@
+import { spawnSync } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+
+const main = fileURLToPath(new URL("../src/main.ts", import.meta.url));
+const fixtures = fileURLToPath(new URL("./fixtures", import.meta.url));
+const core = fileURLToPath(new URL("../../core", import.meta.url));
+
+let dir: string;
+beforeEach(() => {
+  // A user's project: their files, and badluck installed.
+  dir = mkdtempSync(join(tmpdir(), "badluck-cli-"));
+  cpSync(fixtures, dir, { recursive: true });
+  mkdirSync(join(dir, "node_modules"));
+  symlinkSync(core, join(dir, "node_modules", "badluck"));
+  writeFileSync(join(dir, "package.json"), '{"type":"module"}');
+});
+afterEach(() => rmSync(dir, { recursive: true }));
+
+function badluck(args: string[], env: Record<string, string> = {}) {
+  const { status, stdout, stderr } = spawnSync(process.execPath, [main, ...args], {
+    cwd: dir,
+    encoding: "utf8",
+    env: { PATH: process.env.PATH, ...env },
+    timeout: 60_000,
+  });
+  return { status, stdout, stderr };
+}
+const json = (args: string[], env?: Record<string, string>) => {
+  const { status, stdout, stderr } = badluck([...args, "--json"], env);
+  try {
+    return { status, output: JSON.parse(stdout) };
+  } catch {
+    throw new Error(`not JSON: ${stdout}\n${stderr}`);
+  }
+};
+
+describe("run", () => {
+  test("shows a violation, saves it, and prints the command that repeats it", () => {
+    const { status, stdout } = badluck(["run", "ledger.ts"]);
+    expect(status).toBe(1);
+    const [file] = readdirSync(join(dir, "badluck-cases"));
+    expect(file).toMatch(/^ledger-[0-9a-f]{8}\.json$/);
+    const command = `badluck replay badluck-cases/${file}`;
+    expect(stdout).toContain(command);
+    const stable = stdout.replaceAll(file!, "CASE.json").replace(/, [\d.]+ s\)/, ", N s)");
+    expect(stable).toMatchInlineSnapshot(`
+      "✗ "confirmed entries stay" is violated
+        e3 is gone (at 10.1 ms)
+
+      What it takes. Without any one of these it does not happen.
+        • at 0 ms, alice starts op2: "e3"
+        • at 10 ms, the power fails on db, losing what is not synced; it starts again at once
+
+        ms  alice     db
+         0  ┬         │  op2 starts "e3"
+         5  │───add──▶│
+        10  │         ✗  db crashes (crash1)
+        10  │         ○  db restarts
+      10.1  │◀─added──│
+      10.1  ┴         │  op2 done
+      10.1  │         │  ✗ "confirmed entries stay" is violated
+
+      What happened
+           0 ms  alice started op2: "e3" #2
+          10 ms  the power failed on db (crash1); wal had changes that were not synced, and they are gone #12
+          10 ms  db started again #13
+        10.1 ms  alice's op2 finished #16
+        10.1 ms  db's read of wal completed #17
+        10.1 ms  db's state became [] #18
+        10.1 ms  "confirmed entries stay" is violated: e3 is gone #17
+
+      Found in run 1 (seed 1, N s).
+      Saved as badluck-cases/CASE.json. To run it again:
+
+        badluck replay badluck-cases/CASE.json
+      "
+    `);
+
+    const again = badluck(command.split(" ").slice(1));
+    expect(again.status).toBe(1);
+    expect(again.stdout).toContain("Reproduced exactly");
+    expect(again.stdout).not.toContain("Saved as");
+  });
+
+  test("says what was tried when nothing is found, and promises nothing", () => {
+    const { status, stdout } = badluck(["run", "ledger.ts", "--runs", "60"], { FIXED: "1" });
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/No violation found in 60 runs/);
+    expect(stdout).toMatch(/not a proof/);
+    expect(existsSync(join(dir, "badluck-cases"))).toBe(false);
+  });
+
+  test("--json prints one object and nothing else", () => {
+    const { status, output } = json(["run", "ledger.ts"]);
+    expect(status).toBe(1);
+    expect(output).toMatchObject({
+      result: "violation",
+      scenario: "ledger",
+      violation: { kind: "invariant", name: "confirmed entries stay" },
+      oneMinimal: true,
+      plan: { jitter: "calm", faults: [{ kind: "crash" }] },
+      caseFile: expect.stringMatching(/^badluck-cases\//),
+    });
+    expect(output.removals).toHaveLength(2);
+    const passed = json(["run", "ledger.ts", "--runs", "30"], { FIXED: "1" });
+    expect(passed.status).toBe(0);
+    expect(passed.output).toMatchObject({ result: "none", runs: 30, undecided: 0 });
+  });
+
+  test("the case file has the trace and no paths of this machine", () => {
+    const { output } = json(["run", "ledger.ts", "--out", "sub/my case.json"]);
+    expect(output.caseFile).toBe("sub/my case.json");
+    expect(output.replay).toBe("badluck replay 'sub/my case.json'");
+    const text = readFileSync(join(dir, "sub", "my case.json"), "utf8");
+    expect(text).not.toContain(dir);
+    expect(JSON.parse(text)).toMatchObject({
+      format: "badluck-case",
+      version: 1,
+      source: { file: "../ledger.ts", scenario: null },
+      trace: { plan: output.plan, events: expect.any(Array), hash: expect.any(String) },
+      shrunk: { oneMinimal: true },
+    });
+    expect(badluck(["replay", "sub/my case.json"]).status).toBe(1);
+  });
+
+  test("nor does the case of an exception, whose stack trace is full of them", () => {
+    writeFileSync(
+      join(dir, "throws.ts"),
+      `import ledger from "./ledger.ts";
+       export default { ...ledger, nodes: { db: () => { throw new Error("oops"); } } };`,
+    );
+    const { output } = json(["run", "throws.ts"]);
+    expect(output.violation).toMatchObject({ kind: "exception", name: "Error" });
+    const text = readFileSync(join(dir, output.caseFile), "utf8");
+    expect(text).toContain("oops");
+    expect(text).not.toContain("throws.ts:");
+    expect(text).not.toContain(dir);
+  });
+
+  test("is reproducible, and the seed matters", () => {
+    const plan = (seed: string) =>
+      json(["run", "ledger.ts", "--no-shrink", "--seed", seed]).output.plan;
+    expect(plan("7")).toEqual(plan("7"));
+    expect(plan("7")).not.toEqual(plan("7000"));
+  });
+
+  test("workers share the runs", () => {
+    const passed = json(["run", "ledger.ts", "--runs", "50", "--workers", "3"], { FIXED: "1" });
+    expect(passed.output).toMatchObject({ result: "none", runs: 50 });
+    const failed = json(["run", "ledger.ts", "--workers", "2"]);
+    expect(failed.output).toMatchObject({ result: "violation", oneMinimal: true });
+    // One worker with the reported seed finds the same thing.
+    const seed = String(failed.output.seed);
+    const alone = json(["run", "ledger.ts", "--seed", seed]);
+    expect(alone.output.plan).toEqual(failed.output.plan);
+  });
+
+  test("--time ends the search", () => {
+    const { status, output } = json(["run", "ledger.ts", "--time", "1s"], { FIXED: "1" });
+    expect(status).toBe(0);
+    expect(output.runs).toBeGreaterThan(20);
+    expect(output.seconds).toBeLessThan(5);
+  });
+
+  test("a file with several scenarios needs a choice", () => {
+    const { status, stderr } = badluck(["run", "several.ts"]);
+    expect(status).toBe(2);
+    expect(stderr).toMatch(/safe.*unsafe/s);
+    expect(stderr).toContain("--scenario");
+    const { output } = json(["run", "several.ts", "--scenario", "unsafe"]);
+    expect(output).toMatchObject({ result: "violation", scenario: "unsafe" });
+    expect(badluck(["replay", output.caseFile]).status).toBe(1);
+  });
+
+  test("works without badluck in the project, if only types are imported", () => {
+    rmSync(join(dir, "node_modules"), { recursive: true });
+    expect(badluck(["run", "ledger.ts"]).status).toBe(1);
+    writeFileSync(
+      join(dir, "value.ts"),
+      `import { models } from "badluck";
+       import ledger from "./ledger.ts";
+       export default { ...ledger, name: typeof models.kv };`,
+    );
+    expect(json(["run", "value.ts"]).output.scenario).toBe("function");
+  });
+
+  test("Indeterminate from the user's copy of badluck is recognised", () => {
+    // Another copy of the engine, as when the command is installed globally.
+    rmSync(join(dir, "node_modules"), { recursive: true });
+    const copy = join(dir, "vendor");
+    cpSync(join(core, "src"), join(copy, "src"), { recursive: true });
+    cpSync(join(core, "package.json"), join(copy, "package.json"));
+    mkdirSync(join(dir, "node_modules"));
+    symlinkSync(copy, join(dir, "node_modules", "badluck"));
+    writeFileSync(
+      join(dir, "unsure.ts"),
+      `import { Indeterminate } from "badluck";
+       import ledger from "./ledger.ts";
+       export default { ...ledger, client: async () => { throw new Indeterminate(); } };`,
+    );
+    expect(json(["run", "unsure.ts", "--runs", "3"])).toMatchObject({
+      status: 0,
+      output: { result: "none" },
+    });
+  });
+});
+
+describe("replay", () => {
+  test("after a fix it says that the violation is gone", () => {
+    const { output } = json(["run", "ledger.ts"]);
+    const { status, stdout } = badluck(["replay", output.caseFile], { FIXED: "1" });
+    expect(status).toBe(0);
+    expect(stdout).toContain("does not happen any more");
+    expect(json(["replay", output.caseFile], { FIXED: "1" })).toMatchObject({
+      status: 0,
+      output: { result: "none", reproduced: false },
+    });
+    expect(json(["replay", output.caseFile]).output).toMatchObject({
+      result: "violation",
+      reproduced: true,
+    });
+  });
+
+  test("a scenario that behaves differently every time is a harness error", () => {
+    const { output } = json(["run", "ledger.ts"]);
+    writeFileSync(
+      join(dir, "ledger.ts"),
+      `let runs = 0;
+       export default { name: "ledger", nodes: { db: (env) => env.observe(++runs) },
+         client: async () => null, workload: () => [], faults: {}, duration: 300 };`,
+    );
+    const { status, stderr } = badluck(["replay", output.caseFile]);
+    expect(status).toBe(2);
+    expect(stderr).toMatch(/did something else/);
+  });
+});
+
+test("shrink reduces a case that was saved as found", () => {
+  const { output } = json(["run", "ledger.ts", "--no-shrink"]);
+  expect(output.oneMinimal).toBe(false);
+  const before = output.plan.ops.length + output.plan.faults.length;
+  const shrunk = json(["shrink", output.caseFile]);
+  expect(shrunk.status).toBe(1);
+  expect(shrunk.output.oneMinimal).toBe(true);
+  expect(shrunk.output.caseFile).toMatch(/\.min\.json$/);
+  const { plan } = shrunk.output;
+  expect(plan.ops.length + plan.faults.length).toBeLessThan(before);
+  expect(badluck(["replay", shrunk.output.caseFile]).status).toBe(1);
+});
+
+describe("museum", () => {
+  test("lists the exhibits", () => {
+    const { status, stdout } = badluck(["museum"]);
+    expect(status).toBe(0);
+    expect(stdout).toContain("wal-ack-before-fsync");
+    expect(json(["museum"]).output[0]).toMatchObject({ slug: expect.any(String) });
+  });
+
+  test("shows one exhibit: the bug, and that the fix holds under the same plan", () => {
+    const { status, stdout } = badluck(["museum", "wal-ack-before-fsync"]);
+    expect(status).toBe(0);
+    expect(stdout).toContain("Acknowledged before fsync");
+    expect(stdout).toContain('"acknowledged entries are kept" is violated');
+    expect(stdout).toMatch(/fixed version.*no violation/is);
+    expect(stdout).toContain("https://");
+  });
+
+  test("exhibits can be searched like any other scenario", () => {
+    const { status, output } = json(["run", "museum:wal-ack-before-fsync"]);
+    expect(status).toBe(1);
+    expect(badluck(["replay", output.caseFile]).status).toBe(1);
+    expect(badluck(["run", "museum:wal-ack-before-fsync:fixed", "--runs", "20"]).status).toBe(0);
+    expect(badluck(["museum", "nope"]).status).toBe(2);
+  });
+});
+
+test("init writes a scenario that runs, and never overwrites", () => {
+  const { status, stdout } = badluck(["init"]);
+  expect(status).toBe(0);
+  expect(stdout).toContain("badluck run counter.scenario.ts");
+  const { output } = json(["run", "counter.scenario.ts"]);
+  expect(output).toMatchObject({ result: "violation", oneMinimal: true });
+  const file = join(dir, "counter.scenario.ts");
+  const text = readFileSync(file, "utf8");
+  writeFileSync(file, text.replace("// await env.disk", "await env.disk"));
+  expect(badluck(["run", "counter.scenario.ts", "--runs", "500"]).status).toBe(0);
+  writeFileSync(file, "mine");
+  expect(badluck(["init"]).status).toBe(2);
+  expect(readFileSync(file, "utf8")).toBe("mine");
+});
+
+describe("mistakes give exit code 2 and a helpful message", () => {
+  test.each([
+    [[], /Usage/],
+    [["dance"], /unknown command "dance"/],
+    [["run"], /which file/],
+    [["run", "nope.ts"], /nope\.ts/],
+    [["run", "ledger.ts", "--speed", "9"], /--speed/],
+    [["run", "ledger.ts", "--runs", "many"], /--runs/],
+    [["run", "ledger.ts", "--time", "soon"], /--time/],
+    [["run", "ledger.ts", "--workers", "0"], /--workers/],
+    [["replay", "package.json"], /not a badluck case/],
+    [["run", "clock.ts"], /Date\.now\(\)/],
+  ] as [string[], RegExp][])("%j", (args, message) => {
+    const { status, stderr } = badluck(args);
+    expect(stderr).toMatch(message);
+    expect(status).toBe(2);
+  });
+
+  test("in JSON too, whatever user code prints", () => {
+    const { status, output } = json(["run", "clock.ts"]);
+    expect(status).toBe(2);
+    expect(output).toMatchObject({ result: "error", code: "escape" });
+  });
+
+  test("an infinite loop is noticed", () => {
+    const { status, stderr } = badluck(["run", "loop.ts", "--stall", "2s"]);
+    expect(status).toBe(2);
+    expect(stderr).toMatch(/infinite loop/);
+  });
+});
+
+test("help and version", () => {
+  expect(badluck(["--help"])).toMatchObject({ status: 0, stdout: expect.stringMatching(/Usage/) });
+  expect(badluck(["--version"]).stdout).toMatch(/^\d+\.\d+\.\d+/);
+});
+
+test("colours only where they are wanted", () => {
+  const ansi = "\u001b[";
+  expect(badluck(["run", "ledger.ts"]).stdout).not.toContain(ansi);
+  expect(badluck(["run", "ledger.ts"], { FORCE_COLOR: "1" }).stdout).toContain(ansi);
+  const both = badluck(["run", "ledger.ts"], { FORCE_COLOR: "1", NO_COLOR: "1" });
+  expect(both.stdout).not.toContain(ansi);
+});
