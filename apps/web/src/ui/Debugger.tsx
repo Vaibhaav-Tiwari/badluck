@@ -40,8 +40,8 @@ export interface DebuggerProps {
   onShow?: (trace: Trace) => void;
 }
 
-/** Seconds a whole run takes to play. */
-const playTime = (width: number) => Math.min(40, Math.max(7, width / 5));
+/** Seconds a whole run takes to play: under ten for the one on the home page. */
+const playTime = (width: number) => Math.min(40, Math.max(6, width / 8));
 
 export function Debugger({ trace, rerun, noRerun, autoplay = false, onShow }: DebuggerProps) {
   const [session, dispatch] = useReducer(reduce, null, () =>

@@ -123,6 +123,8 @@ test("taking away the bad luck takes away the failure", async ({ page }) => {
 test("a node can be crashed at the cursor", async ({ page }) => {
   await openExhibit(page);
   await page.getByRole("button", { name: /^Undo it: db: power fails/ }).click();
+  // The new run puts the cursor where the two part, so a click before that would be lost.
+  await expect(page.locator(".pane")).toHaveCount(2);
   await page.getByRole("option", { name: "db sends added to alice" }).click();
   await page.getByRole("button", { name: "Crash it" }).click();
   await expect(
