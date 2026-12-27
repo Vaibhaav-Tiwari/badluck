@@ -106,6 +106,15 @@ function replacements(): Replacement[] {
   });
   forbid(performance, "now", "performance.now", "env.monotonic()");
   forbid(process, "hrtime", "process.hrtime", "env.monotonic()");
+  const hrtime = list.at(-1)!;
+  if (hrtime.key === "hrtime") {
+    // Without this, calling it would look like a TypeError in the code under test.
+    const bigint = () => {
+      if (active !== null) throw active.escaped("process.hrtime.bigint()", "env.monotonic()");
+      return hrtime.original.bigint();
+    };
+    Object.assign(hrtime.replacement as object, { bigint });
+  }
   forbid(Math, "random", "Math.random", "env.random()");
   forbid(crypto, "randomUUID", "crypto.randomUUID", "env.random()");
   forbid(crypto, "getRandomValues", "crypto.getRandomValues", "env.random()");
@@ -119,6 +128,7 @@ function replacements(): Replacement[] {
   ]) {
     forbid(host, key, key, timer);
   }
+  forbid(host.AbortSignal, "timeout", "AbortSignal.timeout", timer);
   for (const key of ["fetch", "WebSocket", "XMLHttpRequest", "EventSource"]) {
     forbid(host, key, key, "env.send()");
   }

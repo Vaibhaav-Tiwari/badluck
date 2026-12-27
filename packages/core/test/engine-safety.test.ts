@@ -42,6 +42,8 @@ describe("escapes", () => {
     ["Math.random()", () => Math.random(), /env\.random\(\)/],
     ["crypto.randomUUID()", () => crypto.randomUUID(), /env\.random\(\)/],
     ["crypto.getRandomValues()", () => crypto.getRandomValues(new Uint8Array(1)), /env\.random/],
+    ["process.hrtime.bigint()", () => process.hrtime.bigint(), /env\.monotonic\(\)/],
+    ["AbortSignal.timeout()", () => AbortSignal.timeout(1), /env\.setTimer/],
     ["setTimeout()", () => setTimeout(() => {}, 1), /env\.setTimer/],
     ["setInterval()", () => setInterval(() => {}, 1), /env\.setTimer/],
     ["setImmediate()", () => setImmediate(() => {}), /env\.setTimer/],

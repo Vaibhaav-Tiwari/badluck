@@ -140,7 +140,7 @@ The run rejects with a `BadluckError`, and gives no trace, when a trace could no
 
 - `escape`: simulated code called `Date.now()`, `new Date()`, `performance.now()`,
   `process.hrtime()`, `Math.random()`, `crypto.randomUUID()`, `crypto.getRandomValues()`, a real
-  timer, `fetch`, `WebSocket`, `XMLHttpRequest` or `EventSource`, even if it caught the error.
+  timer, `AbortSignal.timeout()`, `fetch`, `WebSocket`, `XMLHttpRequest` or `EventSource`, even if it caught the error.
 - `escape`: simulated code used its `Env` after waiting for something real, such as a file.
 - `runaway`: more than `maxEvents` trace events, 10,000 entries without time advancing, or 1,000,000
   `Env` calls in one step.
