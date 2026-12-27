@@ -167,6 +167,8 @@ one, that is what you pay. `--no-guided`, or `strategy: "random"`, turns it off.
 3. **Simplify.** Rounder times, shorter durations, weaker faults. Operations keep their order. Their
    inputs are not changed.
 4. **Verify.** Runs the plan without each remaining part. If one is not needed after all, back to 2.
+   Message faults name their target by number, such as the 4th `copy` from `a` to `b`. If removing an
+   operation changes the numbers, the plan is tried again with the fault on the same message as before.
 
 The last step has `oneMinimal` and `removals`, the outcome for each part. `oneMinimal` is `true` only if
 every removal was run and the violation was gone each time. If a removal made the checker give up, or

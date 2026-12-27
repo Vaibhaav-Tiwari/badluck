@@ -50,7 +50,8 @@ export interface Removal {
  * 2. `minimize`: delta debugging over faults and operations.
  * 3. `simplify`: rounder times, shorter durations, weaker faults.
  * 4. `verify`: removes each remaining part once more. If one turns out to be unnecessary, because
- *    simplifying changed what matters, it goes back to 2.
+ *    simplifying changed what matters, or because it only made the number in the name of a message
+ *    fit, it goes back to 2.
  */
 export async function* shrink(
   scenario: AnyScenario,
@@ -68,7 +69,9 @@ interface Element {
   id: string;
 }
 
-type Attempt = { same: true; trace: Trace } | ({ same: false } & Omit<Removal, "element" | "id">);
+type Attempt =
+  | { same: true; trace: Trace }
+  | ({ same: false; trace: Trace | null } & Omit<Removal, "element" | "id">);
 
 class Shrinker {
   readonly #scenario: AnyScenario;
@@ -141,18 +144,18 @@ class Shrinker {
       trace = await run(this.#scenario, plan, { maxEvents: this.#maxEvents });
     } catch (error) {
       if (!(error instanceof BadluckError)) throw error;
-      return { same: false, outcome: "error", detail: error.message };
+      return { same: false, trace: null, outcome: "error", detail: error.message };
     }
     const { violation } = trace;
     if (violation === null) {
       const undecided = trace.stats.linearizability === "unknown";
-      return { same: false, outcome: undecided ? "undecided" : "passed", detail: "" };
+      return { same: false, trace, outcome: undecided ? "undecided" : "passed", detail: "" };
     }
     if (isSame(violation, this.#violation)) {
       return { same: true, trace };
     }
     const detail = `${violation.kind} "${violation.name}": ${violation.message}`;
-    return { same: false, outcome: "other-violation", detail };
+    return { same: false, trace, outcome: "other-violation", detail };
   }
 
   /** Adopts the plan if it still has the violation. */
@@ -236,8 +239,15 @@ class Shrinker {
     const removals: Removal[] = [];
     for (const part of elementsOf(this.#best.plan)) {
       if (this.#stopped) break;
-      const attempt = await this.#attempt(remove(this.#best.plan, [part]));
+      const plan = remove(this.#best.plan, [part]);
+      const attempt = await this.#attempt(plan);
       if (attempt.same) return { removals: [], unneeded: { id: part.id, trace: attempt.trace } };
+      // Perhaps the part was only there to be counted: without it, "the 4th copy" is the 3rd.
+      const aimed = attempt.trace && aimAgain(this.#best, plan, attempt.trace);
+      if (aimed && !this.#stopped) {
+        const again = await this.#attempt(aimed);
+        if (again.same) return { removals: [], unneeded: { id: part.id, trace: again.trace } };
+      }
       removals.push({ ...part, outcome: attempt.outcome, detail: attempt.detail });
     }
     return { removals, unneeded: null };
@@ -269,6 +279,34 @@ function remove(plan: Plan, elements: readonly Element[]): Plan {
     ops: plan.ops.filter(({ id }) => !ops.has(id)),
   };
 }
+
+/**
+ * `plan` is that of `before` without some part, and `after` is its run. Messages are named by number,
+ * so its message faults may now hit another message. Returns a plan in which they hit the ones that
+ * were sent at the same time as before, or `null` if they already do.
+ */
+function aimAgain(before: Trace, plan: Plan, after: Trace): Plan | null {
+  const sends = (trace: Trace, link: string) =>
+    trace.events.flatMap((e) => (e.kind === "send" && linkOf(e.key) === link ? [e] : []));
+  const faults = plan.faults.map((fault): Fault => {
+    if (!("message" in fault)) return fault;
+    const link = linkOf(fault.message);
+    const old = sends(before, link);
+    const hit = old.find(({ key }) => key === fault.message);
+    if (hit === undefined) return fault;
+    // Of several sent at that moment, the one with the same contents.
+    const alike = (e: typeof hit) =>
+      e.t === hit.t && JSON.stringify(e.msg) === JSON.stringify(hit.msg);
+    const nth = old.filter(alike).indexOf(hit);
+    const now = sends(after, link).filter(alike)[nth];
+    return now === undefined ? fault : { ...fault, message: now.key };
+  });
+  const moved = JSON.stringify(faults) !== JSON.stringify(plan.faults);
+  return moved ? { ...plan, faults } : null;
+}
+
+/** The name of a message without its number. */
+const linkOf = (key: string) => key.slice(0, key.lastIndexOf("#"));
 
 function count(n: number, what: string): string {
   return `${n} ${what}${n === 1 ? "" : "s"}`;

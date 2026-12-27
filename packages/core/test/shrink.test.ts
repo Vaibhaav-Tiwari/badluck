@@ -50,7 +50,62 @@ const withoutStack = (trace: Trace): Trace => {
 };
 const identity = ({ violation }: Trace) => violation && [violation.kind, violation.name];
 
+/** The primary confirms before the backup, which answers reads, has a copy. */
+const lateCopy: AnyScenario = {
+  name: "late copy",
+  nodes: {
+    primary: (env) =>
+      env.onMessage((from, msg) => {
+        env.send("backup", { type: "copy", value: (msg as { value: Json }).value });
+        env.send(from, { type: "done" });
+      }),
+    backup: (env) => {
+      let value: Json = null;
+      env.onMessage((from, msg) => {
+        const m = msg as { type: string; value: Json };
+        if (m.type === "copy") value = m.value;
+        else env.send(from, { type: "value", value });
+      });
+    },
+  },
+  client: async (env, { input }) => {
+    if ((input as { type: string }).type === "read") {
+      return ((await env.request("backup", { type: "get" })) as { value: Json }).value;
+    }
+    await env.request("primary", input);
+    return null;
+  },
+  workload: () => [],
+  faults: {},
+  duration: 500,
+  model: models.register(null),
+};
+
 describe("what is left", () => {
+  test("no operation that only makes the number in the name of a message fit", async () => {
+    // Without the first writes, the fault would hit another copy, or none. That says nothing about
+    // whether they matter.
+    const write = (id: string, at: number, value: number) => {
+      return { id, client: "x", at, input: { type: "write", value } };
+    };
+    const trace = await run(
+      lateCopy,
+      plan({
+        ops: [
+          write("op1", 0, 1),
+          write("op2", 0, 2),
+          write("op3", 40, 3),
+          { id: "op4", client: "y", at: 60, input: { type: "read" } },
+        ],
+        faults: [{ id: "late", kind: "delay", message: "primary>backup#copy#2", by: 20 }],
+      }),
+    );
+    expect(trace.violation).toMatchObject({ kind: "linearizability" });
+    const { last } = await shrunk(lateCopy, trace);
+    expect(last.oneMinimal).toBe(true);
+    expect(last.trace.plan.ops.map(({ id }) => id)).toEqual(["op3", "op4"]);
+    expect(last.trace.plan.faults).toMatchObject([{ message: "primary>backup#copy#0" }]);
+  });
   test("reordering: two operations and one delay, from random latency alone", async () => {
     const trace = await failing(reorder);
     expect(trace.plan.faults.filter((fault) => "message" in fault)).toEqual([]);
