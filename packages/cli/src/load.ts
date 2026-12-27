@@ -50,6 +50,11 @@ export async function load(source: Source): Promise<{ engine: Engine; scenario: 
           "Enums, namespaces and parameter properties do not work; see erasableSyntaxOnly.",
       );
     }
+    if (error instanceof SyntaxError && /does not provide an export named/.test(error.message)) {
+      // Its stack begins with the file and the line.
+      const where = error.stack?.split("\n    at ")[0];
+      throw new UsageError(`${where}\nIf that is a type, import it with \`import type\`.`);
+    }
     throw error;
   }
   return { engine, scenario: choose(file, module, scenario) };
@@ -131,7 +136,8 @@ export function readCase(path: string): CaseFile {
     !content.trace?.plan ||
     !Array.isArray(content.trace.events) ||
     !Array.isArray(content.trace.history) ||
-    typeof content.source !== "object"
+    typeof content.source !== "object" ||
+    content.source === null
   ) {
     throw new UsageError(`${path} is not a badluck case file`);
   }

@@ -356,10 +356,19 @@ describe("mistakes give exit code 2 and a helpful message", () => {
     [["run", "ledger.ts", "--time", "soon"], /--time/],
     [["run", "ledger.ts", "--workers", "0"], /--workers/],
     [["replay", "package.json"], /not a badluck case/],
+    [["replay", "no-source.json"], /not a badluck case/],
     [["run", "clock.ts"], /Date\.now\(\)/],
   ] as [string[], RegExp][])("%j", (args, message) => {
     const { status, stderr } = badluck(args);
     expect(stderr).toMatch(message);
+    expect(status).toBe(2);
+  });
+
+  test("a type imported like a value", () => {
+    writeFileSync(join(dir, "types.ts"), 'import { Scenario } from "badluck";');
+    const { status, stderr } = badluck(["run", "types.ts"]);
+    expect(stderr).toMatch(/types\.ts:1.*Scenario.*`import type`/s);
+    expect(stderr).not.toContain("node:internal");
     expect(status).toBe(2);
   });
 
