@@ -17,7 +17,8 @@ export type ErrorCode =
   | "nested-run"
   /** Running the same plan again did not do the same thing. */
   | "divergence"
-  | "not-implemented";
+  /** `check` found no violation, but the linearizability checker never reached a verdict. */
+  | "undecided";
 
 /** Thrown when a run could not produce a trustworthy trace. */
 export class BadluckError extends Error {
