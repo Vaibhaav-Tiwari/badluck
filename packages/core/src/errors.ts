@@ -17,7 +17,7 @@ export type ErrorCode =
   | "nested-run"
   /** Running the same plan again did not do the same thing. */
   | "divergence"
-  /** `check` found no violation, but the linearizability checker never reached a verdict. */
+  /** `check` found no violation, but nothing was run or no history could be judged. */
   | "undecided";
 
 /** Thrown when a run could not produce a trustworthy trace. */

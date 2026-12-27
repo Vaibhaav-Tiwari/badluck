@@ -58,6 +58,17 @@ test("is reproducible", async () => {
   expect(await fail(3)).toBe(await fail(3));
 });
 
+test("does not pass if nothing was run", async () => {
+  const fine = sim({});
+  // As in `runs: Number(process.env.RUNS)` when the variable is not set.
+  for (const runs of [Number.NaN, 0, -1, 2.5, "9" as unknown as number]) {
+    await expect(check(fine, { runs }), `${runs}`).rejects.toThrow(RangeError);
+  }
+  const signal = { aborted: true };
+  await expect(check(fine, { signal })).rejects.toMatchObject({ code: "undecided" });
+  expect(await check(fine, { runs: 1 })).toMatchObject({ runs: 1 });
+});
+
 test("does not pass if the history could never be judged", async () => {
   const hard = sim({
     client: async (env, { input }) => (input.type === "read" ? ["never"] : env.sleep(1e6)),

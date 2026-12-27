@@ -161,6 +161,12 @@ test("runs whose history the checker could not judge are counted", async () => {
   expect(last).toMatchObject({ status: "exhausted", runs: 2, undecided: 2 });
 });
 
+test("refuses a limit that would end the search before it began, or never", async () => {
+  for (const maxRuns of [Number.NaN, 0, -1, 1.5]) {
+    await expect(collect(ladder, { maxRuns }), `${maxRuns}`).rejects.toThrow(/maxRuns/);
+  }
+});
+
 /**
  * Three crashes in a row must each hit a window of 8 ms in every 50. Each hit shows in the state,
  * so that a search can get there one step at a time.

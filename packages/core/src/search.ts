@@ -9,7 +9,7 @@ import type { AnyScenario, Fault, MessageKey, Plan, Range, Trace } from "./types
 export interface SearchOptions {
   /** First seed; the search is a function of it. Default 1. */
   seed?: number;
-  /** Stop after this many runs. Default 1000. */
+  /** Stop after this many runs, at least 1. `Infinity` goes on until `signal`. Default 1000. */
   maxRuns?: number;
   /** `guided` (the default) mutates plans that reached new states; `random` only draws fresh ones. */
   strategy?: "guided" | "random";
@@ -61,6 +61,11 @@ export async function* search(
   options: SearchOptions = {},
 ): AsyncGenerator<Progress, void, void> {
   const { seed = 1, maxRuns = 1000, strategy = "guided", signal } = options;
+  // `runs < NaN` is false: the search would end at once and look like a clean one.
+  const isCount = Number.isInteger(maxRuns) || maxRuns === Number.POSITIVE_INFINITY;
+  if (!isCount || maxRuns < 1) {
+    throw new RangeError(`maxRuns must be a whole number of at least 1, not ${maxRuns}`);
+  }
   const planner = new Planner(scenario, seed);
   const covered = new Set<number>();
   const totals = { runs: 0, events: 0, states: 0, undecided: 0 };

@@ -39,8 +39,8 @@ Paste the plan into a test to keep it as a regression test. The error also has t
 same `seed` (default 1) makes the same search. Test runners have their own time limits: raise
 Vitest's 5 seconds if you ask for many runs.
 
-`check` resolves with `{ runs, undecided }`. If the linearizability checker gave up on every run, it
-rejects, because then nothing was checked.
+`check` resolves with `{ runs, undecided }`. If the linearizability checker gave up on every run, or
+the `signal` ended the search before the first one, it rejects, because then nothing was checked.
 
 ## What can be checked
 

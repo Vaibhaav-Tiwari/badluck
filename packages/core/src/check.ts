@@ -79,7 +79,10 @@ export async function check(
 }
 
 function conclude(result: CheckResult): CheckResult {
-  if (result.runs > 0 && result.undecided === result.runs) {
+  if (result.runs === 0) {
+    throw new BadluckError("undecided", "cancelled before the first run, so nothing was checked");
+  }
+  if (result.undecided === result.runs) {
     throw new BadluckError(
       "undecided",
       "the linearizability checker gave up on the history of every run, so nothing was checked. " +
