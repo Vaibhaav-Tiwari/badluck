@@ -194,6 +194,38 @@ test("when the world heals, pauses end, crashed nodes restart and random loss st
   ]);
 });
 
+test("from the instant the world heals, partitions, drift and message faults have no effect", async () => {
+  const trace = await run(
+    sim({
+      duration: 50,
+      settle: 30,
+      nodes: {
+        a: async (env) => {
+          await env.sleep(45);
+          env.send("b", { type: "x" }); // arrives at 50, in the middle of the partition
+          await env.sleep(10);
+          env.send("b", { type: "x" });
+          env.log(`${env.now()}`);
+        },
+        b: (env) => env.onMessage(() => env.log("got")),
+      },
+    }),
+    plan({
+      faults: [
+        { id: "p", kind: "partition", at: 47, duration: 1000, groups: [["a"], ["b"]] },
+        { id: "c", kind: "clock", node: "a", at: 48, jump: 0, drift: 1 },
+        { id: "d", kind: "drop", message: "a>b#x#1" },
+      ],
+    }),
+  );
+  expect(logs(trace)).toEqual([
+    [50, "b", "got"],
+    [55, "a", "57"], // two ms gained while drifting, none since
+    [60, "b", "got"],
+  ]);
+  expect(trace.stats.unusedFaults).toEqual(["d"]);
+});
+
 test("random numbers are private to a node and an incarnation", async () => {
   const seen: Record<string, number> = {};
   const nodes = (names: string[]) =>
