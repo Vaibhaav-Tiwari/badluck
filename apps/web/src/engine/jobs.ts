@@ -1,10 +1,10 @@
-import { type Exhibit, exhibits } from "@badluck/museum";
+import { exhibits } from "@badluck/museum";
 import type { AnyScenario, Plan, Trace } from "badluck";
 import * as badluck from "badluck";
 import { CodeError, loadModules } from "./compile.ts";
 import type { Job, Report, Target } from "./protocol.ts";
 
-type Evaluate = Parameters<typeof loadModules>[3];
+type Evaluate = Parameters<typeof loadModules>[2];
 
 /** At most this many progress reports per second. People cannot read more, and it costs runs. */
 const REPORT_EVERY = 80;
@@ -79,20 +79,20 @@ async function dispatch(
 
 function scenarioOf(target: Target, evaluate: Evaluate): AnyScenario {
   const { exhibit: slug, sources, variant } = target;
-  if (sources === null) {
-    const exhibit = exhibits.find((e) => e.slug === slug);
-    if (exhibit === undefined) throw new Error(`there is no exhibit "${slug}"`);
-    return exhibit[variant];
-  }
-  const entry = `exhibits/${slug}/index.ts`;
-  const exports = loadModules(sources, entry, { badluck }, evaluate);
-  const exhibit = Object.values(exports).find(isExhibit);
-  if (exhibit === undefined) throw new CodeError(`${entry} does not export an exhibit`);
-  return exhibit[variant];
-}
+  const exhibit = exhibits.find((e) => e.slug === slug);
+  if (exhibit === undefined) throw new Error(`there is no exhibit "${slug}"`);
+  if (sources === null) return exhibit[variant];
 
-function isExhibit(value: unknown): value is Exhibit {
-  return typeof value === "object" && value !== null && "broken" in value && "fixed" in value;
+  const load = loadModules(sources, { badluck }, evaluate);
+  const pick = (file: string, name: string) => {
+    const value = load(`exhibits/${slug}/${file}`)[name];
+    if (value === undefined) throw new CodeError(`${file} has to export "${name}"`);
+    return value;
+  };
+  const program = pick(`${variant}.ts`, exhibit.program);
+  const scenario = pick("scenario.ts", "scenario");
+  if (typeof scenario !== "function") throw new CodeError('"scenario" has to be a function');
+  return scenario(program);
 }
 
 function explainError(error: unknown): { code: string; message: string } {

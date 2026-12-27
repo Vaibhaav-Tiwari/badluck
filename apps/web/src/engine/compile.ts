@@ -9,17 +9,17 @@ type Exports = Record<string, unknown>;
 type Factory = (exports: Exports, require: (from: string) => unknown) => void;
 
 /**
- * Evaluates a program made of TypeScript files that import each other and `badluck`.
+ * Prepares a program made of TypeScript files that import each other and `badluck`. The result
+ * evaluates a file, and what it imports, when first asked for it.
  *
  * `evaluate` turns one module's JavaScript into a function. How to do that depends on where this
  * runs: the sandbox forbids `eval`.
  */
 export function loadModules(
   sources: Record<string, string>,
-  entry: string,
   builtins: Record<string, unknown>,
   evaluate: (code: string, path: string) => Factory,
-): Exports {
+): (path: string) => Exports {
   const loaded = new Map<string, Exports>();
 
   const load = (path: string): Exports => {
@@ -40,7 +40,7 @@ export function loadModules(
     });
     return exports;
   };
-  return load(entry);
+  return load;
 }
 
 /** Strips types and turns imports into `require`. Line numbers stay as they were. */

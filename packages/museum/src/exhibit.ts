@@ -28,8 +28,8 @@ export interface Exhibit {
     fixed: string;
     /** Message types, clients, faults and rules. */
     scenario: string;
-    /** Used by the scenario of several exhibits. */
-    shared?: string;
+    /** What `scenario.ts` imports, by path within `src`. Several exhibits use the same files. */
+    shared?: Readonly<Record<string, string>>;
   };
   /** What `broken.ts` and `fixed.ts` export. To run edited code, pass this to `scenario`. */
   program: string;

@@ -1,24 +1,12 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { exhibits } from "@badluck/museum";
 import { check, type Plan, run, type Trace } from "badluck";
 import { describe, expect, test } from "vitest";
 import { execute } from "../src/engine/jobs.ts";
 import type { Job, Report } from "../src/engine/protocol.ts";
+import { filesOf, sourcesOf } from "../src/model/program.ts";
 import { scenario } from "../src/sample.ts";
-
-const museum = new URL("../../../packages/museum/src/", import.meta.url);
-
-/** Every source of an exhibit, by path, as the page hands them to the sandbox. */
-function sourcesOf(slug: string): Record<string, string> {
-  const directory = `exhibits/${slug}/`;
-  return Object.fromEntries(
-    readdirSync(new URL(directory, museum)).map((name) => [
-      directory + name,
-      readFileSync(new URL(directory + name, museum), "utf8"),
-    ]),
-  );
-}
 
 const evaluate = (code: string) =>
   new Function("exports", "require", code) as (e: object, r: (from: string) => unknown) => void;
@@ -49,13 +37,15 @@ test("the sandbox page allows exactly its own script", () => {
   expect(policy).toBe(`default-src 'none'; script-src 'sha256-${hash}' blob:; worker-src blob:`);
 });
 
-describe.each(exhibits)("$slug", ({ slug, broken, fixed, plan }) => {
+describe.each(exhibits)("$slug", (exhibit) => {
+  const { slug, broken, fixed, plan } = exhibit;
+
   test("compiled from source, behaves exactly as built in", async () => {
     for (const [variant, scenario] of [
       ["broken", broken],
       ["fixed", fixed],
     ] as const) {
-      const target = { exhibit: slug, variant, sources: sourcesOf(slug) };
+      const target = { exhibit: slug, variant, sources: sourcesOf(exhibit) };
       const trace = await traceOf({ kind: "run", target, plan });
       expect(trace.hash).toBe((await run(scenario, plan)).hash);
     }
@@ -64,13 +54,13 @@ describe.each(exhibits)("$slug", ({ slug, broken, fixed, plan }) => {
 
 describe("edited code", () => {
   const slug = "wal-ack-before-fsync";
-  const { plan } = exhibits.find((e) => e.slug === slug)!;
+  const exhibit = exhibits.find((e) => e.slug === slug)!;
+  const { plan } = exhibit;
   const job = (edit: (code: string) => string, name = "broken.ts"): Job => {
-    const sources = sourcesOf(slug);
-    const path = `exhibits/${slug}/${name}`;
-    const changed = edit(sources[path]!);
-    expect(changed).not.toBe(sources[path]);
-    sources[path] = changed;
+    const { text } = filesOf(exhibit)[name]!;
+    const changed = edit(text);
+    expect(changed).not.toBe(text);
+    const sources = sourcesOf(exhibit, { [name]: changed });
     return {
       kind: "run",
       target: { exhibit: slug, variant: "broken", sources },
@@ -88,6 +78,7 @@ describe("edited code", () => {
     ["a syntax error", (code: string) => `${code}\nconst = 5;`, "broken.ts: "],
     ["a missing file", (code: string) => `import "./nowhere.ts";\n${code}`, "there is no file"],
     ["a package", (code: string) => `import fs from "node:fs";\nfs;\n${code}`, 'imports "node:fs"'],
+    ["a missing export", () => "export {};", 'broken.ts has to export "'],
     ["a throw while loading", (code: string) => `throw new Error("boo");\n${code}`, "Error: boo"],
     [
       "real time",

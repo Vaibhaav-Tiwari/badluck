@@ -2,10 +2,10 @@ import { type Exhibit, exhibits } from "@badluck/museum";
 import type { Plan, Trace } from "badluck";
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { Engine, JobError, type Update } from "../engine/host.ts";
-import { museumSources } from "../engine/museum.ts";
 import type { Job, Tally, Target } from "../engine/protocol.ts";
 import { crossOff, type Item } from "../model/crossing.ts";
 import type { Edit } from "../model/edits.ts";
+import { filesOf, sourcesOf } from "../model/program.ts";
 import type { Shared } from "../model/share.ts";
 import { Debugger } from "./Debugger.tsx";
 import { Editor } from "./Editor.tsx";
@@ -17,9 +17,9 @@ type Status =
   | { is: "idle" }
   | { is: "running" }
   | { is: "searching"; tally: Tally; items: Item[] }
-  | { is: "shrinking"; items: Item[]; note: string; runs: number; found: Tally | null }
+  | { is: "shrinking"; items: Item[]; note: string; runs: number; found: Tally }
   | { is: "exhausted"; tally: Tally }
-  | { is: "done"; items: Item[]; minimal: boolean | null; found: Tally | null }
+  | { is: "done"; items: Item[]; minimal: boolean; gaveUp: string | null; found: Tally }
   | { is: "failed"; code: string; message: string };
 
 type RunJob = (job: Job, onUpdate: (update: Update) => void) => Promise<void>;
@@ -29,7 +29,7 @@ const SHRINK_RUNS = 3000;
 /** Code to change, and the machinery to find out what can go wrong with it. */
 export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shared | null }) {
   const { slug } = exhibit;
-  const [museum, setMuseum] = useState<Record<string, string> | null>(null);
+  const files = useMemo(() => filesOf(exhibit), [exhibit]);
   const [edited, setEdited] = useState<Record<string, string>>(shared?.files ?? {});
   const [variant, setVariant] = useState<Variant>(shared?.variant ?? "broken");
   const [tab, setTab] = useState(`${shared?.variant ?? "broken"}.ts`);
@@ -45,36 +45,17 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
   engine.current ??= new Engine();
   useEffect(() => () => engine.current?.kill(), []);
 
-  useEffect(() => {
-    let wanted = true;
-    museumSources().then((all) => wanted && setMuseum(all));
-    return () => {
-      wanted = false;
-    };
-  }, []);
-
-  const directory = `exhibits/${slug}/`;
-  const names = useMemo(() => {
-    const own = Object.keys(museum ?? {}).filter((path) => path.startsWith(directory));
-    const order = ["broken.ts", "fixed.ts", "scenario.ts"];
-    const files = own.map((path) => path.slice(directory.length));
-    // The rest is about the exhibit, not about the program.
-    return [
-      ...order.filter((n) => files.includes(n)),
-      ...files.filter((n) => !order.includes(n) && n !== "index.ts" && n !== "plan.ts").sort(),
-    ];
-  }, [museum, directory]);
-  const original = (name: string) => museum?.[directory + name] ?? "";
+  // Files that only a link has come last, so that nothing runs which cannot be seen.
+  const names = [...new Set([...Object.keys(files), ...Object.keys(shared?.files ?? {})])];
+  const original = (name: string) => files[name]?.text ?? "";
   const textOf = (name: string) => edited[name] ?? original(name);
   const changes = Object.fromEntries(
-    Object.entries(edited).filter(([name, text]) => museum === null || text !== original(name)),
+    Object.entries(edited).filter(([name, text]) => text !== original(name)),
   );
   const changed = Object.keys(changes);
 
   const target = (): Target => {
-    if (changed.length === 0) return { exhibit: slug, variant, sources: null };
-    const sources = { ...museum };
-    for (const name of changed) sources[directory + name] = changes[name]!;
+    const sources = changed.length === 0 ? null : sourcesOf(exhibit, changes);
     return { exhibit: slug, variant, sources };
   };
 
@@ -130,9 +111,10 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
       if (found === null) return { is: "exhausted", tally };
       const failing: Trace = found;
       let items = crossOff([], failing.plan);
-      let minimal: boolean | null = null;
+      let minimal = false;
       setStatus({ is: "shrinking", items, note: "Found a failure.", runs: 0, found: tally });
       let best = failing;
+      let gaveUp: string | null = null;
       try {
         await run(
           { kind: "shrink", target: current, plan: failing.plan, maxRuns: SHRINK_RUNS },
@@ -148,13 +130,14 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
           },
         );
       } catch (error) {
-        if (!(error instanceof JobError) || error.code !== "not-implemented") throw error;
         // The failure is real either way, so show it as it was found.
-        minimal = null;
+        if (!(error instanceof JobError) || error.code === "stopped") throw error;
+        gaveUp = error.message;
+        minimal = false;
       }
       setShown({ trace: best, target: current });
       setPlan(best.plan);
-      return { is: "done", items, minimal, found: tally };
+      return { is: "done", items, minimal, gaveUp, found: tally };
     });
 
   const stop = () => {
@@ -239,17 +222,13 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
             ))}
           </div>
           <div id="file" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-            {museum === null ? (
-              <p class="loading">Fetching the code…</p>
-            ) : (
-              <Editor
-                name={`${tab} ${restored}`}
-                label={`Code of ${tab}`}
-                value={textOf(tab)}
-                against={compare && other !== null ? textOf(other) : null}
-                onChange={(text) => setEdited((all) => ({ ...all, [tab]: text }))}
-              />
-            )}
+            <Editor
+              name={`${tab} ${restored}`}
+              label={`Code of ${tab}`}
+              value={textOf(tab)}
+              against={compare && other !== null ? textOf(other) : null}
+              onChange={(text) => setEdited((all) => ({ ...all, [tab]: text }))}
+            />
           </div>
           <div class="code-options">
             <label>
@@ -285,10 +264,10 @@ export function Playground({ exhibit, shared }: { exhibit: Exhibit; shared: Shar
               </button>
             ) : (
               <>
-                <button type="button" class="primary" disabled={museum === null} onClick={search}>
+                <button type="button" class="primary" onClick={search}>
                   Search
                 </button>
-                <button type="button" disabled={museum === null} onClick={runPlan}>
+                <button type="button" onClick={runPlan}>
                   Run the {shared === null ? "known" : "shared"} plan
                 </button>
               </>
@@ -363,7 +342,7 @@ function Progress({ status, maxRuns }: { status: Status; maxRuns: number }) {
       return (
         <div class="progress">
           <p role="status">Found one. Crossing off what does not matter</p>
-          {status.found !== null && <TallyLine tally={status.found} />}
+          <TallyLine tally={status.found} />
           <p class="note">
             {status.note} {status.runs > 0 && `${number.format(status.runs)} more runs so far.`}
           </p>
@@ -385,15 +364,17 @@ function Progress({ status, maxRuns }: { status: Status; maxRuns: number }) {
       return (
         <div class="progress">
           <p role="status">
-            {left} of {status.items.length} things mattered
+            {status.gaveUp === null
+              ? `${left} of ${status.items.length} things mattered`
+              : "Found one, but could not cross off what does not matter"}
           </p>
-          {status.found !== null && <TallyLine tally={status.found} />}
+          <TallyLine tally={status.found} />
           <p class="note">
-            {status.minimal === true
-              ? "Each one left was taken away once more, and the failure went with it."
-              : status.minimal === false
-                ? "There may be something left that does not matter: not everything was checked."
-                : "This build cannot shrink yet, so this is the failure as it was found."}
+            {status.gaveUp !== null
+              ? `This is the failure as it was found. ${status.gaveUp}`
+              : status.minimal
+                ? "Each one left was taken away once more, and the failure went with it."
+                : "There may be something left that does not matter: not everything was checked."}
           </p>
           <Items items={status.items} />
         </div>
@@ -402,11 +383,7 @@ function Progress({ status, maxRuns }: { status: Status; maxRuns: number }) {
     case "failed":
       return (
         <div class="problem" role="alert">
-          <p>
-            {status.code === "not-implemented"
-              ? "Searching is not part of this build yet. Running the known plan works."
-              : status.message}
-          </p>
+          <p>{status.message}</p>
         </div>
       );
   }

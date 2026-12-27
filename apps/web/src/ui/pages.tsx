@@ -1,7 +1,7 @@
 import { type Exhibit, exhibits } from "@badluck/museum";
 import type { Plan, Trace } from "badluck";
 import { useCallback, useEffect, useState } from "preact/hooks";
-import { museumSources, runMuseum } from "../engine/museum.ts";
+import { runMuseum } from "../engine/museum.ts";
 import type { Target } from "../engine/protocol.ts";
 import type { Edit } from "../model/edits.ts";
 import type { CaseFile } from "../model/parse.ts";
@@ -234,27 +234,14 @@ export function ExhibitPage({ exhibit }: { exhibit: Exhibit }) {
           ))}
         </ul>
       </div>
-      <Fix slug={slug} />
+      <Fix exhibit={exhibit} />
     </article>
   );
 }
 
 const safeUrl = (url: string) => (/^https?:\/\//.test(url) ? url : "#/");
 
-function Fix({ slug }: { slug: string }) {
-  const [code, setCode] = useState<{ broken: string; fixed: string } | null>(null);
-  useEffect(() => {
-    let wanted = true;
-    museumSources().then((all) => {
-      const broken = all[`exhibits/${slug}/broken.ts`];
-      const fixed = all[`exhibits/${slug}/fixed.ts`];
-      if (wanted && broken !== undefined && fixed !== undefined) setCode({ broken, fixed });
-    });
-    return () => {
-      wanted = false;
-    };
-  }, [slug]);
-  if (code === null) return null;
+function Fix({ exhibit: { slug, code } }: { exhibit: Exhibit }) {
   return (
     <section class="fix">
       <h2>The fix</h2>
