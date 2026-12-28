@@ -1,5 +1,5 @@
-/** Shown on the end card once the repository is public. `null` leaves it out. */
-export const URL_ON_END_CARD: string | null = null;
+/** The website, on the end card without its `https://`. `null` leaves it out. */
+export const URL_ON_END_CARD: string | null = "https://vaibhaav-tiwari.github.io/badluck/";
 
 export const WIDTH = 1920;
 export const HEIGHT = 1080;

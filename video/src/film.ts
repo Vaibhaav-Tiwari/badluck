@@ -175,6 +175,8 @@ interface Words {
   color?: string;
   /** Without any movement, for the moment when moving would be wrong. */
   still?: boolean;
+  /** Between letters, in ems. */
+  spacing?: number;
 }
 
 export const words: Words[] = [
@@ -206,20 +208,20 @@ export const words: Words[] = [
   { text: "Everything stays.", from: cue.whatIf + 5.9, to: cue.product - 0.7 },
 ];
 
-function setType(ctx: Ctx, size: number, weight = 800) {
+function setType(ctx: Ctx, size: number, weight = 800, spacing = -0.022) {
   ctx.font = `${weight} ${size}px Besley`;
-  ctx.letterSpacing = `${-size * 0.022}px`;
+  ctx.letterSpacing = `${size * spacing}px`;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
 }
 
 /** Words push up from behind an edge one after another, and drop back behind it. */
 function say(ctx: Ctx, beat: number, item: Words) {
-  const { text, from, to, x = 112, y = 988, size = 92, color = ink, still = false } = item;
+  const { text, from, to, x = 112, y = 988, size = 92, color = ink, still = false, spacing } = item;
   if (beat < from || beat > to + 0.6) return;
   if (still && beat > to) return;
   ctx.save();
-  setType(ctx, size);
+  setType(ctx, size, 800, spacing);
   ctx.fillStyle = color;
   let at = x;
   const space = ctx.measureText(" ").width;
@@ -664,16 +666,16 @@ function finish(ctx: Ctx, beat: number) {
   ctx.translate(-places.worker2!.x, -FLOOR);
   stages.end.actor(ctx, "worker2", f);
   ctx.restore();
-  say(ctx, beat, { text: "Bad luck, on demand.", from: cue.end + 2.4, to: 300, y: 640, size: 106 });
+  const line = (text: string, y: number, from: number, size: number, spacing?: number) =>
+    say(ctx, beat, { text, from: cue.end + from, to: 300, y, size, ...(spacing && { spacing }) });
+  line("Bad luck, on demand.", 548, 2.4, 106);
   // What it is, in the words of the readme.
-  const line = (text: string, y: number, from: number) =>
-    say(ctx, beat, { text, from: cue.end + from, to: 300, y, size: 64 });
-  line("It runs your servers in simulation", 916, 4.7);
-  line(
-    ["until something breaks. Open source, MIT.", URL_ON_END_CARD ?? ""].join(" ").trim(),
-    1012,
-    5.7,
-  );
+  line("It runs your servers in simulation", 660, 4.6, 54);
+  line("until something breaks. Open source, MIT.", 734, 5.2, 54);
+  // Where the words of the film always stand. Set wider than those, to be typed letter by letter.
+  if (URL_ON_END_CARD !== null) {
+    line(URL_ON_END_CARD.replace(/^https:\/\/|\/$/g, ""), 976, 3, 88, 0.004);
+  }
 }
 
 /** Draws one frame. The same `t`, in seconds, always gives the same picture. */

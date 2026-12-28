@@ -17,7 +17,7 @@ It needs `ffmpeg` with libx264 on the PATH, and the Chromium of Playwright
 (`pnpm --filter @badluck/film exec playwright install chromium`). Rendering takes about a minute.
 Nothing is downloaded or uploaded while it renders. The rendered film is not kept in git.
 
-`URL_ON_END_CARD` in `src/config.ts` puts an address on the end card. It is off.
+`URL_ON_END_CARD` in `src/config.ts` is the address on the end card. `null` leaves it out.
 
 ## What is real
 
