@@ -48,6 +48,32 @@ const PLACES: Record<string, (page: Page) => Promise<void>> = {
   },
 };
 
+test("the names of the rooms keep clear of the diagrams at every width", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.locator("#museum .room")).toHaveCount(5);
+  await page.evaluate(() => document.fonts.ready);
+  const tight: string[] = [];
+  for (let width = 320; width <= 1920; width += 20) {
+    await page.setViewportSize({ width, height: 860 });
+    tight.push(
+      ...(await page.evaluate(() => {
+        const problems = [...document.querySelectorAll("#museum .room")].flatMap((room) => {
+          const name = document.createRange();
+          name.selectNodeContents(room.querySelector("h3")!);
+          const text = name.getBoundingClientRect();
+          const list = room.querySelector("ul")!.getBoundingClientRect();
+          const clear = text.bottom <= list.top || text.right + 16 <= list.left;
+          const roomy = list.width >= room.getBoundingClientRect().width / 2;
+          return clear && roomy ? [] : [`${name} at ${innerWidth}`];
+        });
+        const { scrollWidth, clientWidth } = document.documentElement;
+        return scrollWidth > clientWidth ? [...problems, `scrolls at ${innerWidth}`] : problems;
+      })),
+    );
+  }
+  expect(tight).toEqual([]);
+});
+
 for (const { slug } of exhibits) {
   test(`${slug} fits a phone, without known accessibility problems`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

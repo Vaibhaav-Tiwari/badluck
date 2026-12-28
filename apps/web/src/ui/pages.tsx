@@ -111,18 +111,20 @@ function Museum() {
         Real, documented bugs, one room for each kind of trouble. Open one and watch it go wrong,
         then change a message, or the code, and see whether it still does.
       </p>
-      {rooms.map((room) => (
-        <div class="stock room" data-room={room} key={room}>
-          <h3>{room}</h3>
-          <ul>
-            {exhibits
-              .filter((e) => e.room === room)
-              .map((exhibit) => (
-                <Entry key={exhibit.slug} exhibit={exhibit} />
-              ))}
-          </ul>
-        </div>
-      ))}
+      <div class="rooms">
+        {rooms.map((room) => (
+          <div class="stock room" data-room={room} key={room}>
+            <h3>{room}</h3>
+            <ul>
+              {exhibits
+                .filter((e) => e.room === room)
+                .map((exhibit) => (
+                  <Entry key={exhibit.slug} exhibit={exhibit} />
+                ))}
+            </ul>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

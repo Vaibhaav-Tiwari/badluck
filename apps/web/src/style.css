@@ -494,13 +494,18 @@ footer p {
   margin-top: 10px;
   font-size: 1.125rem;
 }
-.lead + .room {
+/* All rooms share the columns, so that the longest of their names makes room in each. */
+.rooms {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 5fr);
+  column-gap: 40px;
   margin-top: 28px;
 }
 .room {
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) minmax(0, 5fr);
-  gap: 16px 40px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: 16px;
   padding-block: 28px 40px;
 }
 .room > h3 {
@@ -1282,7 +1287,7 @@ kbd {
   .inspector.lists {
     grid-template-columns: minmax(0, 1fr);
   }
-  .room {
+  .rooms {
     grid-template-columns: minmax(0, 1fr);
   }
 }
