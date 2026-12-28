@@ -49,7 +49,8 @@ async function storeNode(env: Env<Msg, State>) {
   let pings = 0;
   const publish = () => env.observe({ data, pings, leader: env.random() < 0.3 });
   for (const line of ((await env.disk.read("log")) ?? "").split("\n")) {
-    const [key, value] = line.split("=");
+    // A crash may tear a line, and the next one is then written right behind it: "x=8x=89".
+    const [, key, value] = /^(\w+)=(\d+)$/.exec(line) ?? [];
     if (key && value) data[key] = Number(value);
   }
   env.log("recovered", { now: env.now(), up: env.monotonic(), files: await env.disk.list() });

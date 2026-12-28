@@ -67,14 +67,49 @@ test("different seeds give different traces", async () => {
 test("property: any plan replays to the same trace, and the trace is well-formed", async () => {
   await fc.assert(
     fc.asyncProperty(anyPlan, async (plan) => {
-      const trace = await run(stress, plan);
-      expect(trace.violation).toBe(null);
-      expect(await replay(stress, JSON.parse(JSON.stringify(trace)))).toEqual(trace);
-      checkStructure(trace);
+      await checkReplay(plan);
     }),
     { numRuns: 300 },
   );
 });
+
+test("a line written after a torn one does not stop the plan from replaying", async () => {
+  // Found by the property above. The first crash cuts "x=89" short to "x=8", the node appends
+  // "x=89" to that, and after the second crash it reads both as one line.
+  const trace = await checkReplay({
+    version: 1,
+    seed: 1448490136,
+    jitter: "seeded",
+    ops: [
+      { id: "op1", client: "alice", at: 25, input: { key: "y", value: 86 } },
+      { id: "op2", client: "alice", at: 28, input: { key: "x", value: 89 } },
+      { id: "op3", client: "alice", at: 32, input: { key: "x", value: 43 } },
+      { id: "op4", client: "bob", at: 45, input: { key: "x", value: 9 } },
+      { id: "op5", client: "alice", at: 70, input: { key: "y", value: 33 } },
+      { id: "op6", client: "bob", at: 96, input: { key: "x", value: 1 } },
+      { id: "op7", client: "alice", at: 124, input: { key: "y", value: 60 } },
+      { id: "op8", client: "bob", at: 189, input: { key: "y", value: 37 } },
+    ],
+    faults: [
+      { kind: "clock", node: "n1", at: 0, jump: 0, id: "f0" },
+      { kind: "crash", node: "n3", at: 0, restartAfter: null, disk: "keep", id: "f1" },
+      { kind: "pause", node: "n1", at: 8, duration: 26, id: "f2" },
+      { kind: "crash", node: "n1", at: 50, restartAfter: 0, disk: "torn", id: "f3" },
+      { kind: "crash", node: "n1", at: 52, restartAfter: 76, disk: "keep", id: "f4" },
+    ],
+  });
+  const second = events(trace, "crash").find((e) => e.fault === "f4")!;
+  const log = diskAt(trace, "n1", second.id).find((f) => f.path === "log");
+  expect(log?.current).toBe("x=8x=89\n");
+});
+
+async function checkReplay(plan: Plan): Promise<Trace> {
+  const trace = await run(stress, plan);
+  expect(trace.violation).toBe(null);
+  expect(await replay(stress, JSON.parse(JSON.stringify(trace)))).toEqual(trace);
+  checkStructure(trace);
+  return trace;
+}
 
 /** Rules every trace must obey, derived from the trace alone. */
 function checkStructure(trace: Trace): void {

@@ -99,6 +99,22 @@ describe("replay", () => {
     expect(await replay(scenario, saved)).toEqual(trace);
   });
 
+  test.each([
+    ["NaN", Number.NaN, "is NaN"],
+    ["Infinity", Number.POSITIVE_INFINITY, "is Infinity"],
+    ["a bigint", 1n, "is a bigint"],
+  ])("a run that ends because a node shows %s replays too", async (_name, x, message) => {
+    const broken = sim({ nodes: { a: (env) => env.observe({ x }) } });
+    const trace = await run(broken, plan());
+    expect(trace.violation).toMatchObject({
+      kind: "exception",
+      message: expect.stringContaining(`observed state.x ${message}`),
+    });
+    const saved = JSON.parse(JSON.stringify(trace));
+    expect(saved).toEqual(trace);
+    expect(await replay(broken, saved)).toEqual(trace);
+  });
+
   test("points at the first event that differs", async () => {
     let calls = 0; // state that survives from one run to the next: exactly what users get wrong
     const leaky = sim({
